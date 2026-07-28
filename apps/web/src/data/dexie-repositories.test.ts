@@ -1,0 +1,25 @@
+import {
+  runMaintenanceRecordRepositoryContractTests,
+  runVehicleRepositoryContractTests,
+} from '@compagnon-meca/domain/testing';
+import { describe, expect, it } from 'vitest';
+
+import { createDb } from './dexie-db';
+import { DexieMaintenanceRecordRepository } from './dexie-maintenance-record-repository';
+import { DexieVehicleRepository } from './dexie-vehicle-repository';
+
+let dbCounter = 0;
+// Each contract test creates a fresh, uniquely-named database so tests
+// never see another test's data.
+const nextDb = () => createDb(`test-db-${dbCounter++}`);
+
+runVehicleRepositoryContractTests(() => new DexieVehicleRepository(nextDb()), {
+  describe,
+  it,
+  expect,
+});
+runMaintenanceRecordRepositoryContractTests(() => new DexieMaintenanceRecordRepository(nextDb()), {
+  describe,
+  it,
+  expect,
+});

@@ -4,17 +4,24 @@
   "main": "index.ts",
   "dependencies": {
     "@compagnon-meca/domain": "workspace:*",
+    "drizzle-orm": "^0.36.1",
     "expo": "~57.0.8",
+    "expo-file-system": "~57.0.1",
+    "expo-sqlite": "~57.0.1",
     "expo-status-bar": "~57.0.1",
     "react": "19.2.3",
     "react-native": "0.86.0"
   },
   "devDependencies": {
     "@compagnon-meca/config-eslint": "workspace:*",
+    "@types/better-sqlite3": "^7.6.11",
     "@types/react": "~19.2.2",
+    "better-sqlite3": "^11.5.0",
+    "drizzle-kit": "^0.28.1",
     "eslint": "^9.12.0",
     "eslint-config-expo": "^9.2.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^2.1.2"
   },
   "scripts": {
     "start": "expo start",
@@ -22,7 +29,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate"
   },
   "private": true
 }

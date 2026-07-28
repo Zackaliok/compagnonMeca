@@ -5,3 +5,10 @@ packages:
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+
+# better-sqlite3 needs its native addon compiled to back the Drizzle
+# repository contract tests in apps/mobile; esbuild's postinstall just
+# fetches its platform binary (used transitively by drizzle-kit/vitest).
+onlyBuiltDependencies:
+  - better-sqlite3
+  - esbuild
