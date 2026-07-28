@@ -28,6 +28,10 @@ module.exports = [
       // Tooling config files are not worth linting and this monorepo's
       // CJS ones (require/module) would otherwise trip strict TS rules.
       '**/eslint.config.js',
+      '**/babel.config.js',
+      '**/metro.config.js',
+      '**/tailwind.config.js',
+      '**/jest.config.js',
     ],
   },
   prettier,

@@ -1,0 +1,91 @@
+import type { MaintenanceRecord, MaintenanceRecordInput } from '@compagnon-meca/domain';
+import { maintenanceRecordInputSchema } from '@compagnon-meca/domain';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+
+import { FormTextField } from './FormTextField';
+
+export interface MaintenanceRecordFormProps {
+  vehicleId: string;
+  defaultValues?: MaintenanceRecord;
+  onSubmit: (input: MaintenanceRecordInput) => Promise<void>;
+  submitLabel: string;
+}
+
+export function MaintenanceRecordForm({
+  vehicleId,
+  defaultValues,
+  onSubmit,
+  submitLabel,
+}: MaintenanceRecordFormProps) {
+  const {
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<MaintenanceRecordInput>({
+    resolver: zodResolver(maintenanceRecordInputSchema),
+    defaultValues: defaultValues ?? {
+      vehicleId,
+      date: new Date().toISOString().slice(0, 10),
+      attachments: [],
+    },
+  });
+
+  return (
+    <ScrollView className="flex-1 bg-white p-4" contentContainerClassName="gap-4 pb-8">
+      <FormTextField
+        control={control}
+        name="title"
+        label="Intervention"
+        placeholder="Vidange, plaquettes de frein..."
+        error={errors.title?.message}
+      />
+
+      <View className="flex-row gap-4">
+        <View className="flex-1">
+          <FormTextField
+            control={control}
+            name="date"
+            label="Date (AAAA-MM-JJ)"
+            error={errors.date?.message}
+          />
+        </View>
+        <View className="flex-1">
+          <FormTextField
+            control={control}
+            name="mileageAtService"
+            label="Kilométrage"
+            error={errors.mileageAtService?.message}
+            numeric
+          />
+        </View>
+      </View>
+
+      <FormTextField
+        control={control}
+        name="cost"
+        label="Coût en € (optionnel)"
+        error={errors.cost?.message}
+        numeric
+        optional
+      />
+
+      <FormTextField
+        control={control}
+        name="description"
+        label="Notes (optionnel)"
+        multiline
+        numberOfLines={3}
+      />
+
+      <Pressable
+        onPress={handleSubmit(onSubmit)}
+        disabled={isSubmitting}
+        className="mt-2 items-center rounded-md bg-primary-600 px-4 py-3 disabled:opacity-50"
+      >
+        <Text className="font-medium text-white">{submitLabel}</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}

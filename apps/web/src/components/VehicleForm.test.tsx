@@ -1,10 +1,9 @@
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { VehicleForm } from './VehicleForm';
-
 import { renderWithProviders, screen } from '@/test-utils';
 
+import { VehicleForm } from './VehicleForm';
 
 describe('VehicleForm', () => {
   it('renders all fields with the submit label', () => {

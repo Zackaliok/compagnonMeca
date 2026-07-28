@@ -1,0 +1,81 @@
+// @ts-check
+/**
+ * Plain CommonJS mirror of src/tailwind-preset.ts, for tools that load a
+ * Tailwind config via a bare Node `require()` with no TypeScript loader in
+ * the loop — NativeWind's Metro plugin resolves apps/mobile's
+ * tailwind.config.js this way (unlike apps/web, where Next's own tooling
+ * loads tailwind.config.ts directly). Keep this in sync with colors.ts /
+ * spacing.ts / typography.ts by hand; it's a small, low-churn set of
+ * values.
+ */
+const colors = {
+  primary: {
+    50: '#eff6ff',
+    100: '#dbeafe',
+    200: '#bfdbfe',
+    300: '#93c5fd',
+    400: '#60a5fa',
+    500: '#3b82f6',
+    600: '#2563eb',
+    700: '#1d4ed8',
+    800: '#1e40af',
+    900: '#1e3a8a',
+  },
+  neutral: {
+    0: '#ffffff',
+    50: '#f8fafc',
+    100: '#f1f5f9',
+    200: '#e2e8f0',
+    300: '#cbd5e1',
+    400: '#94a3b8',
+    500: '#64748b',
+    600: '#475569',
+    700: '#334155',
+    800: '#1e293b',
+    900: '#0f172a',
+    950: '#020617',
+  },
+  success: { 500: '#22c55e', 600: '#16a34a' },
+  warning: { 500: '#f59e0b', 600: '#d97706' },
+  danger: { 500: '#ef4444', 600: '#dc2626' },
+};
+
+const spacing = {
+  0: '0px',
+  1: '4px',
+  2: '8px',
+  3: '12px',
+  4: '16px',
+  5: '20px',
+  6: '24px',
+  8: '32px',
+  10: '40px',
+  12: '48px',
+  16: '64px',
+};
+
+const radii = { sm: '4px', md: '8px', lg: '12px', full: '9999px' };
+
+const fontSizes = {
+  xs: '12px',
+  sm: '14px',
+  base: '16px',
+  lg: '18px',
+  xl: '20px',
+  '2xl': '24px',
+  '3xl': '30px',
+};
+
+const fontWeights = { regular: '400', medium: '500', semibold: '600', bold: '700' };
+
+module.exports = {
+  theme: {
+    extend: {
+      colors,
+      spacing,
+      borderRadius: radii,
+      fontSize: fontSizes,
+      fontWeight: fontWeights,
+    },
+  },
+};

@@ -18,6 +18,12 @@ module.exports = [
         'warn',
         {
           groups: ['builtin', 'external', 'internal', 'parent', 'sibling', 'index'],
+          // Without this, eslint-plugin-import can't tell the `@/*` alias
+          // (apps/web's tsconfig path) is "internal" rather than
+          // unresolvable, which made its group placement flip between
+          // runs.
+          pathGroups: [{ pattern: '@/**', group: 'internal' }],
+          pathGroupsExcludedImportTypes: ['builtin'],
           'newlines-between': 'always',
           alphabetize: { order: 'asc', caseInsensitive: true },
         },
