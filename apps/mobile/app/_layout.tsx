@@ -1,3 +1,8 @@
+// Must be the first import: Hermes (React Native's JS engine) has no Web
+// Crypto API, which @compagnon-meca/domain's generateId() (nanoid) needs.
+// This patches global.crypto.getRandomValues before anything else runs.
+import 'react-native-get-random-values';
+
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';

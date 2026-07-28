@@ -4,7 +4,15 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import {
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 
 import { useRepositories } from '../data/repository-context';
 import { vehicleTypeLabels } from '../lib/vehicle-type-labels';
@@ -29,7 +37,7 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
     formState: { errors, isSubmitting },
   } = useForm<VehicleInput>({
     resolver: zodResolver(vehicleInputSchema),
-    defaultValues: defaultValues ?? { type: 'car', currentMileage: 0 },
+    defaultValues: defaultValues ?? { type: 'car' },
   });
 
   const photoUri = watch('photoUri');
@@ -56,94 +64,110 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
   }
 
   return (
-    <ScrollView className="flex-1 bg-white p-4" contentContainerClassName="gap-4 pb-8">
-      <View className="gap-1">
-        <Text className="text-sm font-medium text-neutral-700">Type</Text>
-        <Controller
-          control={control}
-          name="type"
-          render={({ field }) => (
-            <View className="flex-row flex-wrap gap-2">
-              {VEHICLE_TYPES.map((type) => {
-                const selected = field.value === type;
-                return (
-                  <Pressable
-                    key={type}
-                    onPress={() => field.onChange(type)}
-                    className={`rounded-full border px-3 py-2 ${selected ? 'border-primary-600 bg-primary-50' : 'border-neutral-300'}`}
-                  >
-                    <Text className={selected ? 'text-primary-700' : 'text-neutral-700'}>
-                      {vehicleTypeLabels[type]}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-        />
-      </View>
-
-      <FormTextField control={control} name="make" label="Marque" error={errors.make?.message} />
-      <FormTextField control={control} name="model" label="Modèle" error={errors.model?.message} />
-      <FormTextField control={control} name="nickname" label="Surnom (optionnel)" />
-
-      <View className="flex-row gap-4">
-        <View className="flex-1">
-          <FormTextField
-            control={control}
-            name="year"
-            label="Année (optionnel)"
-            error={errors.year?.message}
-            numeric
-            optional
-          />
-        </View>
-        <View className="flex-1">
-          <FormTextField
-            control={control}
-            name="registration"
-            label="Immatriculation (optionnel)"
-          />
-        </View>
-      </View>
-
-      <FormTextField
-        control={control}
-        name="currentMileage"
-        label="Kilométrage actuel"
-        error={errors.currentMileage?.message}
-        numeric
-      />
-
-      <View className="gap-2">
-        <Text className="text-sm font-medium text-neutral-700">Photo (optionnel)</Text>
-        {photoUri && <Image source={{ uri: photoUri }} className="h-32 w-32 rounded-md" />}
-        <Pressable
-          onPress={handlePickPhoto}
-          className="self-start rounded-md border border-neutral-300 px-3 py-2"
-        >
-          <Text className="text-neutral-700">
-            {photoUri ? 'Changer la photo' : 'Choisir une photo'}
-          </Text>
-        </Pressable>
-        {photoError && <Text className="text-sm text-danger-600">{photoError}</Text>}
-      </View>
-
-      <FormTextField
-        control={control}
-        name="notes"
-        label="Notes (optionnel)"
-        multiline
-        numberOfLines={3}
-      />
-
-      <Pressable
-        onPress={handleSubmit(onSubmit)}
-        disabled={isSubmitting}
-        className="mt-2 items-center rounded-md bg-primary-600 px-4 py-3 disabled:opacity-50"
+    <KeyboardAvoidingView
+      className="flex-1"
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+    >
+      <ScrollView
+        className="flex-1 bg-white p-4"
+        contentContainerClassName="gap-4 pb-8"
+        keyboardShouldPersistTaps="handled"
       >
-        <Text className="font-medium text-white">{submitLabel}</Text>
-      </Pressable>
-    </ScrollView>
+        <View className="gap-1">
+          <Text className="text-sm font-medium text-neutral-700">Type</Text>
+          <Controller
+            control={control}
+            name="type"
+            render={({ field }) => (
+              <View className="flex-row flex-wrap gap-2">
+                {VEHICLE_TYPES.map((type) => {
+                  const selected = field.value === type;
+                  return (
+                    <Pressable
+                      key={type}
+                      onPress={() => field.onChange(type)}
+                      className={`rounded-full border px-3 py-2 ${selected ? 'border-primary-600 bg-primary-50' : 'border-neutral-300'}`}
+                    >
+                      <Text className={selected ? 'text-primary-700' : 'text-neutral-700'}>
+                        {vehicleTypeLabels[type]}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+          />
+        </View>
+
+        <FormTextField control={control} name="make" label="Marque" error={errors.make?.message} />
+        <FormTextField
+          control={control}
+          name="model"
+          label="Modèle"
+          error={errors.model?.message}
+        />
+        <FormTextField control={control} name="nickname" label="Surnom (optionnel)" />
+
+        <View className="flex-row gap-4">
+          <View className="flex-1">
+            <FormTextField
+              control={control}
+              name="year"
+              label="Année (optionnel)"
+              error={errors.year?.message}
+              numeric
+              placeholder="2020"
+            />
+          </View>
+          <View className="flex-1">
+            <FormTextField
+              control={control}
+              name="registration"
+              label="Immatriculation (optionnel)"
+            />
+          </View>
+        </View>
+
+        <FormTextField
+          control={control}
+          name="currentMileage"
+          label="Kilométrage actuel"
+          error={errors.currentMileage?.message}
+          numeric
+          placeholder="0"
+        />
+
+        <View className="gap-2">
+          <Text className="text-sm font-medium text-neutral-700">Photo (optionnel)</Text>
+          {photoUri && <Image source={{ uri: photoUri }} className="h-32 w-32 rounded-md" />}
+          <Pressable
+            onPress={handlePickPhoto}
+            className="self-start rounded-md border border-neutral-300 px-3 py-2"
+          >
+            <Text className="text-neutral-700">
+              {photoUri ? 'Changer la photo' : 'Choisir une photo'}
+            </Text>
+          </Pressable>
+          {photoError && <Text className="text-sm text-danger-600">{photoError}</Text>}
+        </View>
+
+        <FormTextField
+          control={control}
+          name="notes"
+          label="Notes (optionnel)"
+          multiline
+          numberOfLines={3}
+        />
+
+        <Pressable
+          onPress={handleSubmit(onSubmit)}
+          disabled={isSubmitting}
+          className="mt-2 items-center rounded-md bg-primary-600 px-4 py-3 disabled:opacity-50"
+        >
+          <Text className="font-medium text-white">{submitLabel}</Text>
+        </Pressable>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

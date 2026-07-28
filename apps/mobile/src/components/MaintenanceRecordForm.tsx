@@ -2,7 +2,7 @@ import type { MaintenanceRecord, MaintenanceRecordInput } from '@compagnon-meca/
 import { maintenanceRecordInputSchema } from '@compagnon-meca/domain';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { FormTextField } from './FormTextField';
 
@@ -33,59 +33,70 @@ export function MaintenanceRecordForm({
   });
 
   return (
-    <ScrollView className="flex-1 bg-white p-4" contentContainerClassName="gap-4 pb-8">
-      <FormTextField
-        control={control}
-        name="title"
-        label="Intervention"
-        placeholder="Vidange, plaquettes de frein..."
-        error={errors.title?.message}
-      />
-
-      <View className="flex-row gap-4">
-        <View className="flex-1">
-          <FormTextField
-            control={control}
-            name="date"
-            label="Date (AAAA-MM-JJ)"
-            error={errors.date?.message}
-          />
-        </View>
-        <View className="flex-1">
-          <FormTextField
-            control={control}
-            name="mileageAtService"
-            label="Kilométrage"
-            error={errors.mileageAtService?.message}
-            numeric
-          />
-        </View>
-      </View>
-
-      <FormTextField
-        control={control}
-        name="cost"
-        label="Coût en € (optionnel)"
-        error={errors.cost?.message}
-        numeric
-        optional
-      />
-
-      <FormTextField
-        control={control}
-        name="description"
-        label="Notes (optionnel)"
-        multiline
-        numberOfLines={3}
-      />
-
-      <Pressable
-        onPress={handleSubmit(onSubmit)}
-        disabled={isSubmitting}
-        className="mt-2 items-center rounded-md bg-primary-600 px-4 py-3 disabled:opacity-50"
+    <KeyboardAvoidingView
+      className="flex-1"
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+    >
+      <ScrollView
+        className="flex-1 bg-white p-4"
+        contentContainerClassName="gap-4 pb-8"
+        keyboardShouldPersistTaps="handled"
       >
-        <Text className="font-medium text-white">{submitLabel}</Text>
-      </Pressable>
-    </ScrollView>
+        <FormTextField
+          control={control}
+          name="title"
+          label="Intervention"
+          placeholder="Vidange, plaquettes de frein..."
+          error={errors.title?.message}
+        />
+
+        <View className="flex-row gap-4">
+          <View className="flex-1">
+            <FormTextField
+              control={control}
+              name="date"
+              label="Date (AAAA-MM-JJ)"
+              error={errors.date?.message}
+            />
+          </View>
+          <View className="flex-1">
+            <FormTextField
+              control={control}
+              name="mileageAtService"
+              label="Kilométrage"
+              error={errors.mileageAtService?.message}
+              numeric
+              placeholder="0"
+            />
+          </View>
+        </View>
+
+        <FormTextField
+          control={control}
+          name="cost"
+          label="Coût en € (optionnel)"
+          error={errors.cost?.message}
+          numeric
+          placeholder="0"
+        />
+
+        <FormTextField
+          control={control}
+          name="description"
+          label="Notes (optionnel)"
+          multiline
+          numberOfLines={3}
+        />
+
+        <Pressable
+          onPress={handleSubmit(onSubmit)}
+          disabled={isSubmitting}
+          className="mt-2 items-center rounded-md bg-primary-600 px-4 py-3 disabled:opacity-50"
+        >
+          <Text className="font-medium text-white">{submitLabel}</Text>
+        </Pressable>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
