@@ -1,3 +1,4 @@
-// Design tokens (colors, spacing, typography) are defined here in Phase 2,
-// then consumed by a Tailwind preset (web) and NativeWind (mobile).
-export {};
+export * from './colors';
+export * from './spacing';
+export * from './tailwind-preset';
+export * from './typography';

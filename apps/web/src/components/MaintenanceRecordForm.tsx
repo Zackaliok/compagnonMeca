@@ -1,0 +1,120 @@
+'use client';
+
+import type { MaintenanceRecord, MaintenanceRecordInput } from '@compagnon-meca/domain';
+import { maintenanceRecordInputSchema } from '@compagnon-meca/domain';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+
+export interface MaintenanceRecordFormProps {
+  vehicleId: string;
+  defaultValues?: MaintenanceRecord;
+  onSubmit: (input: MaintenanceRecordInput) => Promise<void>;
+  submitLabel: string;
+}
+
+export function MaintenanceRecordForm({
+  vehicleId,
+  defaultValues,
+  onSubmit,
+  submitLabel,
+}: MaintenanceRecordFormProps) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<MaintenanceRecordInput>({
+    resolver: zodResolver(maintenanceRecordInputSchema),
+    defaultValues: defaultValues ?? {
+      vehicleId,
+      date: new Date().toISOString().slice(0, 10),
+      attachments: [],
+    },
+  });
+
+  return (
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      className="flex flex-col gap-4 max-w-lg"
+      aria-label="Formulaire d'entretien"
+    >
+      <div className="flex flex-col gap-1">
+        <label htmlFor="title" className="text-sm font-medium">
+          Intervention
+        </label>
+        <input
+          id="title"
+          placeholder="Vidange, plaquettes de frein..."
+          {...register('title')}
+          className="rounded-md border border-neutral-300 px-3 py-2"
+        />
+        {errors.title && <p className="text-sm text-danger-600">{errors.title.message}</p>}
+      </div>
+
+      <div className="flex gap-4">
+        <div className="flex flex-1 flex-col gap-1">
+          <label htmlFor="date" className="text-sm font-medium">
+            Date
+          </label>
+          <input
+            id="date"
+            type="date"
+            {...register('date')}
+            className="rounded-md border border-neutral-300 px-3 py-2"
+          />
+          {errors.date && <p className="text-sm text-danger-600">{errors.date.message}</p>}
+        </div>
+
+        <div className="flex flex-1 flex-col gap-1">
+          <label htmlFor="mileageAtService" className="text-sm font-medium">
+            Kilométrage
+          </label>
+          <input
+            id="mileageAtService"
+            type="number"
+            {...register('mileageAtService', { valueAsNumber: true })}
+            className="rounded-md border border-neutral-300 px-3 py-2"
+          />
+          {errors.mileageAtService && (
+            <p className="text-sm text-danger-600">{errors.mileageAtService.message}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <label htmlFor="cost" className="text-sm font-medium">
+          Coût en € (optionnel)
+        </label>
+        <input
+          id="cost"
+          type="number"
+          step="0.01"
+          {...register('cost', {
+            setValueAs: (value) => (value === '' ? undefined : Number(value)),
+          })}
+          className="rounded-md border border-neutral-300 px-3 py-2"
+        />
+        {errors.cost && <p className="text-sm text-danger-600">{errors.cost.message}</p>}
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <label htmlFor="description" className="text-sm font-medium">
+          Notes (optionnel)
+        </label>
+        <textarea
+          id="description"
+          {...register('description')}
+          rows={3}
+          className="rounded-md border border-neutral-300 px-3 py-2"
+        />
+      </div>
+
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="mt-2 rounded-md bg-primary-600 px-4 py-2 font-medium text-white disabled:opacity-50"
+      >
+        {submitLabel}
+      </button>
+    </form>
+  );
+}
