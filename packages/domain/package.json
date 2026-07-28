@@ -1,0 +1,23 @@
+{
+  "name": "@compagnon-meca/domain",
+  "version": "0.0.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "nanoid": "^5.0.7",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@compagnon-meca/config-eslint": "workspace:*",
+    "@compagnon-meca/config-typescript": "workspace:*",
+    "eslint": "^9.12.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.2"
+  }
+}

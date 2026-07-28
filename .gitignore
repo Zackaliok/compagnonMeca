@@ -1,0 +1,57 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build outputs
+.next/
+out/
+dist/
+build/
+.expo/
+.turbo/
+web-build/
+.vercel
+
+# next.js
+apps/web/next-env.d.ts
+
+# env
+.env
+.env.local
+.env.*.local
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# editor / OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+*.pem
+
+# local agent/editor settings (per developer, not shared)
+.claude/settings.local.json
+
+# testing
+coverage/
+
+# native
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# expo
+.expo/
+apps/mobile/ios/
+apps/mobile/android/
+apps/mobile/.kotlin/
+apps/mobile/expo-env.d.ts
+apps/mobile/.metro-health-check*
+
+# typescript
+*.tsbuildinfo
