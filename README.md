@@ -18,7 +18,14 @@ docs/
   architecture/             Documentation détaillée + diagrammes (Mermaid)
 ```
 
-Les deux applications sont indépendantes (pas de code UI partagé) mais consomment la même logique métier via `packages/domain`. Voir [docs/architecture](docs/architecture) pour le détail de cette architecture.
+Les deux applications sont indépendantes (pas de code UI partagé) mais consomment la même logique métier via `packages/domain`.
+
+## Documentation
+
+- [docs/adr/](docs/adr/) — décisions d'architecture (pourquoi ce choix, pas juste quoi)
+- [docs/architecture/data-layer.md](docs/architecture/data-layer.md) — couche de données et couture vers un futur backend, avec diagrammes
+- [docs/architecture/domain-model.md](docs/architecture/domain-model.md) — modèle de données (entités, relations)
+- READMEs par package : [packages/domain](packages/domain/README.md), [packages/design-tokens](packages/design-tokens/README.md), [apps/web](apps/web/README.md), [apps/mobile](apps/mobile/README.md)
 
 ## Prérequis
 
@@ -43,7 +50,7 @@ pnpm dev:mobile     # démarre Expo (scanner le QR code avec Expo Go, ou touche 
 ```bash
 pnpm lint           # ESLint sur tout le monorepo
 pnpm typecheck       # TypeScript sur tout le monorepo
-pnpm test            # tests unitaires (Vitest / Jest selon le package)
+pnpm test            # tests unitaires (Vitest)
 pnpm check            # les trois d'un coup
 ```
 
@@ -51,4 +58,4 @@ Un hook pre-commit (Husky + lint-staged) relance automatiquement ESLint/Prettier
 
 ## Statut
 
-En cours de construction — v1 se concentre sur la gestion de la flotte et l'historique mécanique. Voir `docs/adr/` pour les décisions d'architecture déjà prises.
+v1 : gestion de la flotte (ajout/édition de véhicules, avec photo) et historique mécanique (journal d'entretiens), disponibles sur web et mobile. Pas encore de rappels d'entretien automatiques ni de tableau de bord santé — voir [docs/adr/](docs/adr/) pour les décisions d'architecture déjà prises et ce qui a été volontairement laissé de côté pour plus tard.

@@ -1,0 +1,31 @@
+# @compagnon-meca/domain
+
+Logique métier partagée entre `apps/web` et `apps/mobile` : entités, schémas de validation, interfaces de repository, logique pure. Aucune dépendance à React, à Dexie ou à Drizzle — ce package ne sait rien du stockage ni de l'UI.
+
+```
+src/
+├── entities/       Types (Vehicle, MaintenanceRecord, Attachment, VehicleType)
+├── schemas/         Schémas zod — source de vérité, les types de entities/ sont dérivés via z.infer
+├── repositories/     Interfaces (VehicleRepository, MaintenanceRecordRepository, AttachmentStorage)
+├── logic/            Fonctions pures (génération d'id, formatage, agrégats sur l'historique)
+└── testing/           Fakes en mémoire + suite de tests "contract" (voir plus bas)
+```
+
+Voir [docs/architecture/domain-model.md](../../docs/architecture/domain-model.md) pour le schéma des entités et [docs/architecture/data-layer.md](../../docs/architecture/data-layer.md) pour comment les interfaces de repository sont consommées.
+
+## Ajouter une entité
+
+1. Définir le schéma zod dans `schemas/` (le type s'obtient via `z.infer`).
+2. Exporter le type dans `entities/`.
+3. Si l'entité a besoin d'être stockée : ajouter l'interface repository correspondante dans `repositories/`, l'implémentation Dexie dans `apps/web/src/data/`, l'implémentation Drizzle (schéma + repository) dans `apps/mobile/src/data/`.
+4. Écrire les cas de test dans `testing/repository-contract.ts` (une fonction `runXxxRepositoryContractTests`) et l'exécuter depuis les deux apps contre leur implémentation réelle, en plus d'un fake en mémoire ici.
+
+## Sous-chemin `/testing`
+
+Les fakes en mémoire et la suite "contract" sont exportés séparément (`@compagnon-meca/domain/testing`) et ne font pas partie de l'API publique consommée par l'UI — ce sont des utilitaires de test uniquement.
+
+## Tests
+
+```bash
+pnpm --filter @compagnon-meca/domain test
+```

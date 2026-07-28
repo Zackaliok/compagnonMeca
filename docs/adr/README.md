@@ -1,0 +1,9 @@
+# Architecture Decision Records
+
+Décisions d'architecture prises sur ce projet, dans l'ordre chronologique. Format court : Statut / Contexte / Décision / Conséquences.
+
+- [0001 — Monorepo pnpm + Turborepo](0001-pnpm-turborepo-monorepo.md)
+- [0002 — Deux frontends séparés (Next.js + Expo)](0002-two-separate-frontends.md)
+- [0003 — Local-first avec pattern repository](0003-local-first-repository-pattern.md)
+- [0004 — Dexie (web) / Drizzle + expo-sqlite (mobile)](0004-web-dexie-mobile-drizzle-data-layer.md)
+- [0005 — React doit être épinglé identiquement entre web et mobile](0005-monorepo-react-version-pinning.md)

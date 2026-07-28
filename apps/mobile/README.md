@@ -1,0 +1,21 @@
+# apps/mobile
+
+Application mobile compagnonMeca (Expo, Expo Router, TypeScript) — mêmes fonctionnalités que `apps/web`, écran par écran.
+
+Se lance depuis la racine du monorepo :
+
+```bash
+pnpm dev:mobile
+```
+
+Scanner le QR code affiché avec l'app Expo Go, ou taper `a` (Android) / `w` (web, limité — voir plus bas) dans le terminal.
+
+## Points spécifiques à cette app
+
+- **Style** : NativeWind sur Tailwind v3 (pas v4, contrairement à `apps/web` — support Tailwind v4 par NativeWind pas encore mature au moment de l'écriture). Les tokens viennent de `packages/design-tokens`, via un miroir CommonJS (`tailwind-preset.cjs`) car le plugin Metro de NativeWind charge `tailwind.config.js` avec un `require()` Node brut, sans loader TypeScript.
+- **Base de données** : SQLite via `expo-sqlite` + Drizzle ORM. Le schéma est créé avec des `CREATE TABLE IF NOT EXISTS` idempotents à chaque démarrage (`src/db/client.ts`) plutôt qu'un vrai lecteur de migrations — v1 a une seule version de schéma. Voir [ADR 0004](../../docs/adr/0004-web-dexie-mobile-drizzle-data-layer.md).
+- **Polyfill crypto** : `react-native-get-random-values` est importé en tout premier dans `app/_layout.tsx`. Sans lui, `nanoid` (génération d'ID) plante — Hermes (le moteur JS de React Native) n'a pas l'API Web Crypto.
+- **Cible web (`w` dans le terminal)** : bonus, pas la cible produit. `expo-sqlite` sur le web nécessite `SharedArrayBuffer`, indisponible sans en-têtes serveur spéciaux qu'on ne configure pas — les écrans qui touchent la base de données ne fonctionneront pas dans cette cible. iOS/Android ne sont pas concernés (vrai SQLite natif via JSI).
+- **Version d'Expo SDK** : doit rester compatible avec la version d'Expo Go réellement installée sur les appareils de test (voir [ADR 0005](../../docs/adr/0005-monorepo-react-version-pinning.md) pour le piège de version de React qui accompagne tout changement de SDK).
+
+Documentation complète (architecture, data layer, etc.) : voir [../../docs](../../docs) et le [README racine](../../README.md).
