@@ -1,5 +1,10 @@
 import { generateId } from '@compagnon-meca/domain';
-import type { Attachment, AttachmentKind, AttachmentStorage } from '@compagnon-meca/domain';
+import type {
+  Attachment,
+  AttachmentData,
+  AttachmentKind,
+  AttachmentStorage,
+} from '@compagnon-meca/domain';
 import { Directory, File, Paths } from 'expo-file-system';
 
 /**
@@ -19,10 +24,16 @@ export class FileSystemAttachmentStorage implements AttachmentStorage {
     if (file instanceof Blob) {
       throw new Error('FileSystemAttachmentStorage expects a { uri } on mobile');
     }
-    this.directory.create({ intermediates: true, idempotent: true });
-    const destination = new File(this.directory, generateId());
+    const destination = this.createDestination();
     await new File(file.uri).copy(destination);
-    return { id: generateId(), uri: destination.uri, kind, createdAt: new Date().toISOString() };
+    return this.toAttachment(destination, kind);
+  }
+
+  async saveData(data: AttachmentData, kind: AttachmentKind): Promise<Attachment> {
+    const destination = this.createDestination();
+    destination.create();
+    destination.write(data.base64, { encoding: 'base64' });
+    return this.toAttachment(destination, kind);
   }
 
   async get(uri: string): Promise<Blob | { uri: string } | null> {
@@ -30,8 +41,23 @@ export class FileSystemAttachmentStorage implements AttachmentStorage {
     return file.exists ? { uri: file.uri } : null;
   }
 
+  async read(uri: string): Promise<AttachmentData | null> {
+    const file = new File(uri);
+    if (!file.exists) return null;
+    return { mimeType: file.type || 'application/octet-stream', base64: await file.base64() };
+  }
+
   async delete(uri: string): Promise<void> {
     const file = new File(uri);
     if (file.exists) file.delete();
+  }
+
+  private createDestination(): File {
+    this.directory.create({ intermediates: true, idempotent: true });
+    return new File(this.directory, generateId());
+  }
+
+  private toAttachment(file: File, kind: AttachmentKind): Attachment {
+    return { id: generateId(), uri: file.uri, kind, createdAt: new Date().toISOString() };
   }
 }

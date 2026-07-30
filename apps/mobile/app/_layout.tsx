@@ -58,6 +58,7 @@ export default function RootLayout() {
               name="vehicles/[vehicleId]/maintenance/[recordId]/edit"
               options={{ title: "Modifier l'entretien" }}
             />
+            <Stack.Screen name="sauvegarde" options={{ title: 'Sauvegarde et export' }} />
           </Stack>
         </RepositoryProvider>
       </QueryClientProvider>

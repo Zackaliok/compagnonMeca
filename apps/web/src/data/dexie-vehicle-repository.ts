@@ -38,4 +38,11 @@ export class DexieVehicleRepository implements VehicleRepository {
   async delete(id: string): Promise<void> {
     await this.db.vehicles.delete(id);
   }
+
+  async replaceAll(vehicles: readonly Vehicle[]): Promise<void> {
+    await this.db.transaction('rw', this.db.vehicles, async () => {
+      await this.db.vehicles.clear();
+      await this.db.vehicles.bulkAdd(vehicles as Vehicle[]);
+    });
+  }
 }

@@ -50,4 +50,9 @@ export class InMemoryMaintenanceRecordRepository implements MaintenanceRecordRep
       if (record.vehicleId === vehicleId) this.records.delete(record.id);
     }
   }
+
+  async replaceAll(records: readonly MaintenanceRecord[]): Promise<void> {
+    this.records.clear();
+    for (const record of records) this.records.set(record.id, record);
+  }
 }

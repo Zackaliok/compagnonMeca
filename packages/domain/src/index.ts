@@ -15,3 +15,5 @@ export * from './repositories/vehicle-repository';
 export * from './logic/aggregate';
 export * from './logic/format';
 export * from './logic/id';
+
+export * from './backup';

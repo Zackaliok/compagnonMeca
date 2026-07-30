@@ -7,6 +7,7 @@ import type {
 } from '@compagnon-meca/domain';
 import { eq } from 'drizzle-orm';
 
+import { chunked } from './chunked';
 import { vehicles } from './schema';
 import type { SqliteDatabase } from './sqlite-database';
 
@@ -83,6 +84,19 @@ export class DrizzleVehicleRepository implements VehicleRepository {
     const row = inputToRow(id, input, existing.createdAt, new Date().toISOString());
     await this.db.update(vehicles).set(row).where(eq(vehicles.id, id));
     return rowToVehicle(row);
+  }
+
+  async replaceAll(restored: readonly Vehicle[]): Promise<void> {
+    await this.db.delete(vehicles);
+    for (const chunk of chunked(restored)) {
+      await this.db
+        .insert(vehicles)
+        .values(
+          chunk.map((vehicle) =>
+            inputToRow(vehicle.id, vehicle, vehicle.createdAt, vehicle.updatedAt),
+          ),
+        );
+    }
   }
 
   async delete(id: string): Promise<void> {

@@ -36,4 +36,9 @@ export class InMemoryVehicleRepository implements VehicleRepository {
   async delete(id: string): Promise<void> {
     this.vehicles.delete(id);
   }
+
+  async replaceAll(vehicles: readonly Vehicle[]): Promise<void> {
+    this.vehicles.clear();
+    for (const vehicle of vehicles) this.vehicles.set(vehicle.id, vehicle);
+  }
 }

@@ -12,4 +12,10 @@ export interface VehicleRepository {
   create(input: NewVehicleInput): Promise<Vehicle>;
   update(id: string, input: UpdateVehicleInput): Promise<Vehicle>;
   delete(id: string): Promise<void>;
+  /**
+   * Wipes the collection and writes these vehicles as-is, ids and
+   * timestamps included. Only used by backup restore — regular creation
+   * goes through `create()`, which generates them.
+   */
+  replaceAll(vehicles: readonly Vehicle[]): Promise<void>;
 }

@@ -1,0 +1,117 @@
+import type { MaintenanceRecord } from '../entities/maintenance-record';
+import type { Vehicle } from '../entities/vehicle';
+
+import { backupSchema, type Backup } from './backup-schema';
+import type { BackupSources } from './create-backup';
+
+/**
+ * Import refused the file. `reason` is a stable key the UI maps to a
+ * message, so wording stays in the apps rather than in the domain.
+ */
+export class InvalidBackupError extends Error {
+  constructor(readonly reason: 'not-json' | 'not-a-backup' | 'unsupported-version') {
+    super(`Invalid backup file: ${reason}`);
+    this.name = 'InvalidBackupError';
+  }
+}
+
+/** Validates raw file contents, without touching any repository. */
+export function parseBackup(fileContents: string): Backup {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(fileContents);
+  } catch {
+    throw new InvalidBackupError('not-json');
+  }
+
+  const result = backupSchema.safeParse(raw);
+  if (result.success) return result.data;
+
+  // Distinguish "this is one of our files, from a newer app" from "this
+  // is some unrelated JSON" — the user can act on the first, not the second.
+  const looksLikeOurs =
+    typeof raw === 'object' && raw !== null && 'format' in raw && 'version' in raw;
+  throw new InvalidBackupError(looksLikeOurs ? 'unsupported-version' : 'not-a-backup');
+}
+
+export interface RestoreSummary {
+  vehicles: number;
+  maintenanceRecords: number;
+  /** Photos in the file that couldn't be written back locally. */
+  photosSkipped: number;
+}
+
+/**
+ * Replaces everything currently stored with the backup's contents.
+ *
+ * Photos get re-saved through the local AttachmentStorage (which hands
+ * back fresh, platform-specific uris) and every reference is rewritten to
+ * match — the uris inside the file came from whichever device exported it
+ * and mean nothing here.
+ */
+export async function restoreBackup(
+  backup: Backup,
+  { vehicleRepository, maintenanceRecordRepository, attachmentStorage }: BackupSources,
+): Promise<RestoreSummary> {
+  const supersededUris = await collectStoredPhotoUris(
+    vehicleRepository,
+    maintenanceRecordRepository,
+  );
+
+  const uriRemap = new Map<string, string>();
+  let photosSkipped = 0;
+  for (const [originalUri, data] of Object.entries(backup.photos)) {
+    try {
+      const attachment = await attachmentStorage.saveData(data, 'photo');
+      uriRemap.set(originalUri, attachment.uri);
+    } catch {
+      // Restore the records even if one image fails to write.
+      photosSkipped += 1;
+    }
+  }
+
+  const vehicles: Vehicle[] = backup.vehicles.map((vehicle) => ({
+    ...vehicle,
+    photoUri: vehicle.photoUri ? uriRemap.get(vehicle.photoUri) : undefined,
+  }));
+  const maintenanceRecords: MaintenanceRecord[] = backup.maintenanceRecords.map((record) => ({
+    ...record,
+    attachments: record.attachments.flatMap((attachment) => {
+      const uri = uriRemap.get(attachment.uri);
+      return uri ? [{ ...attachment, uri }] : [];
+    }),
+  }));
+
+  await vehicleRepository.replaceAll(vehicles);
+  await maintenanceRecordRepository.replaceAll(maintenanceRecords);
+
+  // The entities pointing at these are gone now; dropping the bytes keeps
+  // repeated restores from accumulating orphans. Best-effort by design —
+  // leftover files are wasted space, not corruption.
+  await Promise.all(
+    [...supersededUris].map((uri) => attachmentStorage.delete(uri).catch(() => undefined)),
+  );
+
+  return {
+    vehicles: vehicles.length,
+    maintenanceRecords: maintenanceRecords.length,
+    photosSkipped,
+  };
+}
+
+async function collectStoredPhotoUris(
+  vehicleRepository: BackupSources['vehicleRepository'],
+  maintenanceRecordRepository: BackupSources['maintenanceRecordRepository'],
+): Promise<Set<string>> {
+  const vehicles = await vehicleRepository.list();
+  const recordsPerVehicle = await Promise.all(
+    vehicles.map((vehicle) => maintenanceRecordRepository.listByVehicle(vehicle.id)),
+  );
+
+  return new Set(
+    [
+      ...vehicles.map((vehicle) => vehicle.photoUri),
+      ...recordsPerVehicle.flat().flatMap((record) => record.attachments.map((a) => a.uri)),
+    ].filter((uri): uri is string => Boolean(uri)),
+  );
+}

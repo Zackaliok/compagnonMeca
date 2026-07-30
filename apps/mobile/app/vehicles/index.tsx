@@ -11,11 +11,18 @@ export default function VehiclesScreen() {
     <View className="flex-1 bg-white p-4">
       <View className="mb-4 flex-row items-center justify-between">
         <Text className="text-2xl font-semibold text-neutral-900">Ma flotte</Text>
-        <Link href="/vehicles/new" asChild>
-          <Pressable className="rounded-md bg-primary-600 px-4 py-2">
-            <Text className="font-medium text-white">Ajouter</Text>
-          </Pressable>
-        </Link>
+        <View className="flex-row items-center gap-4">
+          <Link href="/sauvegarde" asChild>
+            <Pressable>
+              <Text className="text-primary-600">Sauvegarde</Text>
+            </Pressable>
+          </Link>
+          <Link href="/vehicles/new" asChild>
+            <Pressable className="rounded-md bg-primary-600 px-4 py-2">
+              <Text className="font-medium text-white">Ajouter</Text>
+            </Pressable>
+          </Link>
+        </View>
       </View>
 
       {isLoading && <ActivityIndicator />}

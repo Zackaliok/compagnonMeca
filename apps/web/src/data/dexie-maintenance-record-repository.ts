@@ -51,4 +51,11 @@ export class DexieMaintenanceRecordRepository implements MaintenanceRecordReposi
   async deleteByVehicle(vehicleId: string): Promise<void> {
     await this.db.maintenanceRecords.where('vehicleId').equals(vehicleId).delete();
   }
+
+  async replaceAll(records: readonly MaintenanceRecord[]): Promise<void> {
+    await this.db.transaction('rw', this.db.maintenanceRecords, async () => {
+      await this.db.maintenanceRecords.clear();
+      await this.db.maintenanceRecords.bulkAdd(records as MaintenanceRecord[]);
+    });
+  }
 }

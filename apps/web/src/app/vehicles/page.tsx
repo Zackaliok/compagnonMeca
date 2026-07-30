@@ -12,12 +12,17 @@ export default function VehiclesPage() {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Ma flotte</h1>
-        <Link
-          href="/vehicles/new"
-          className="rounded-md bg-primary-600 px-4 py-2 font-medium text-white"
-        >
-          Ajouter un véhicule
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link href="/sauvegarde" className="text-sm text-primary-600 hover:underline">
+            Sauvegarde
+          </Link>
+          <Link
+            href="/vehicles/new"
+            className="rounded-md bg-primary-600 px-4 py-2 font-medium text-white"
+          >
+            Ajouter un véhicule
+          </Link>
+        </div>
       </div>
 
       {isLoading && <p className="text-neutral-500">Chargement…</p>}

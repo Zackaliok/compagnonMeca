@@ -73,6 +73,32 @@ export function runVehicleRepositoryContractTests(
       await repo.delete(created.id);
       expect(await repo.getById(created.id)).toBe(null);
     });
+
+    it('replaceAll drops existing vehicles and preserves the given ids/timestamps', async () => {
+      const repo = makeRepository();
+      const discarded = await repo.create(sampleVehicle);
+
+      const restored = {
+        ...sampleVehicle,
+        id: 'restored-1',
+        createdAt: '2020-01-01T00:00:00.000Z',
+        updatedAt: '2021-02-03T00:00:00.000Z',
+      };
+      await repo.replaceAll([restored]);
+
+      expect(await repo.getById(discarded.id)).toBe(null);
+      const all = await repo.list();
+      expect(all.length).toBe(1);
+      expect(all[0]).toMatchObject(restored);
+    });
+
+    it('replaceAll with an empty list clears everything', async () => {
+      const repo = makeRepository();
+      await repo.create(sampleVehicle);
+
+      await repo.replaceAll([]);
+      expect(await repo.list()).toEqual([]);
+    });
   });
 }
 
@@ -134,6 +160,44 @@ export function runMaintenanceRecordRepositoryContractTests(
 
       await repo.deleteByVehicle('vehicle-1');
       expect(await repo.listByVehicle('vehicle-1')).toEqual([]);
+    });
+
+    it('replaceAll drops existing records and preserves the given ids/timestamps', async () => {
+      const repo = makeRepository();
+      await repo.create(sampleMaintenanceRecord);
+
+      const restored = {
+        ...sampleMaintenanceRecord,
+        id: 'restored-record-1',
+        createdAt: '2020-01-01T00:00:00.000Z',
+        updatedAt: '2021-02-03T00:00:00.000Z',
+      };
+      await repo.replaceAll([restored]);
+
+      const all = await repo.listByVehicle('vehicle-1');
+      expect(all.length).toBe(1);
+      expect(all[0]).toMatchObject(restored);
+    });
+
+    it('replaceAll round-trips attachments', async () => {
+      const repo = makeRepository();
+      const restored = {
+        ...sampleMaintenanceRecord,
+        id: 'restored-record-2',
+        attachments: [
+          {
+            id: 'a1',
+            uri: 'photo-uri',
+            kind: 'photo' as const,
+            createdAt: '2026-01-01T00:00:00.000Z',
+          },
+        ],
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      };
+
+      await repo.replaceAll([restored]);
+      expect((await repo.getById('restored-record-2'))?.attachments).toEqual(restored.attachments);
     });
   });
 }

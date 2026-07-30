@@ -7,6 +7,7 @@ import type {
 } from '@compagnon-meca/domain';
 import { eq } from 'drizzle-orm';
 
+import { chunked } from './chunked';
 import { maintenanceRecords } from './schema';
 import type { SqliteDatabase } from './sqlite-database';
 
@@ -87,5 +88,16 @@ export class DrizzleMaintenanceRecordRepository implements MaintenanceRecordRepo
 
   async deleteByVehicle(vehicleId: string): Promise<void> {
     await this.db.delete(maintenanceRecords).where(eq(maintenanceRecords.vehicleId, vehicleId));
+  }
+
+  async replaceAll(restored: readonly MaintenanceRecord[]): Promise<void> {
+    await this.db.delete(maintenanceRecords);
+    for (const chunk of chunked(restored)) {
+      await this.db
+        .insert(maintenanceRecords)
+        .values(
+          chunk.map((record) => inputToRow(record.id, record, record.createdAt, record.updatedAt)),
+        );
+    }
   }
 }
