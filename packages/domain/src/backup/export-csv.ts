@@ -1,6 +1,7 @@
 import type { MaintenanceRecord } from '../entities/maintenance-record';
 import type { Vehicle } from '../entities/vehicle';
-import { sortByDateDesc } from '../logic/aggregate';
+import { getTotalCost, sortByDateDesc } from '../logic/aggregate';
+import { vehicleDisplayName } from '../logic/format';
 
 /**
  * Semicolon rather than comma, and a UTF-8 BOM: that's what French
@@ -11,66 +12,78 @@ import { sortByDateDesc } from '../logic/aggregate';
 const SEPARATOR = ';';
 const BOM = String.fromCharCode(0xfeff);
 
-const COLUMNS = [
-  'Véhicule',
-  'Type',
-  'Marque',
-  'Modèle',
-  'Année',
-  'Immatriculation',
-  'Date',
-  'Kilométrage (km)',
-  'Intervention',
-  'Coût (€)',
-  'Notes',
-] as const;
+const COLUMNS = ['Date', 'Kilométrage (km)', 'Intervention', 'Coût (€)', 'Notes'] as const;
 
-export interface CsvExportInput {
-  vehicles: readonly Vehicle[];
+export interface VehicleCsvExportInput {
+  vehicle: Vehicle;
+  /** Records for any vehicle; only this one's are kept. */
   maintenanceRecords: readonly MaintenanceRecord[];
   /** Localized labels for VehicleType, owned by each app's UI layer. */
   vehicleTypeLabels: Record<Vehicle['type'], string>;
+  exportedAt?: Date;
 }
 
 /**
- * One row per maintenance record, with its vehicle's details repeated on
- * each line — denormalized on purpose so the file sorts, filters and sums
- * in a spreadsheet without any joining.
+ * The maintenance log of a *single* vehicle, as a document to hand to a
+ * buyer or to the shop about to work on it. One file per vehicle: the
+ * reader gets that vehicle's history and nothing else — no need to filter
+ * out someone else's car, and no accidental sharing of the rest of the
+ * fleet.
  *
- * Vehicles with no maintenance yet still get a row (with the intervention
- * columns blank) rather than being silently absent from the export.
+ * Hence the shape: an identity block naming the vehicle and summing up its
+ * history, a blank line, then the history table. The vehicle's details sit
+ * at the top once instead of being repeated on every row — with a single
+ * vehicle per file those columns would be the same value all the way down,
+ * pure noise on a printed page. The table below the blank line stays a
+ * plain header + rows, so it still sorts and sums once selected in a
+ * spreadsheet.
  */
-export function exportMaintenanceCsv({
-  vehicles,
+export function exportVehicleMaintenanceCsv({
+  vehicle,
   maintenanceRecords,
   vehicleTypeLabels,
-}: CsvExportInput): string {
-  const rows = vehicles.flatMap((vehicle) => {
-    const vehicleColumns = [
-      vehicle.nickname || `${vehicle.make} ${vehicle.model}`,
-      vehicleTypeLabels[vehicle.type],
-      vehicle.make,
-      vehicle.model,
-      vehicle.year,
-      vehicle.registration,
-    ];
+  exportedAt = new Date(),
+}: VehicleCsvExportInput): string {
+  const records = sortByDateDesc(
+    maintenanceRecords.filter((record) => record.vehicleId === vehicle.id),
+  );
+  const newest = records[0];
+  const oldest = records[records.length - 1];
 
-    const records = sortByDateDesc(
-      maintenanceRecords.filter((record) => record.vehicleId === vehicle.id),
-    );
-    if (records.length === 0) return [vehicleColumns];
+  const identity = [
+    ["Carnet d'entretien", vehicleDisplayName(vehicle)],
+    ['Type', vehicleTypeLabels[vehicle.type]],
+    ['Marque', vehicle.make],
+    ['Modèle', vehicle.model],
+    ['Année', vehicle.year],
+    ['Immatriculation', vehicle.registration],
+    ['Kilométrage actuel (km)', vehicle.currentMileage],
+    ['Entretiens enregistrés', records.length],
+    ['Premier entretien', oldest?.date],
+    ['Dernier entretien', newest?.date],
+    // Rounded: individual costs are cents at worst, but their float sum
+    // isn't, and "362,4000000000001 €" on a document handed to a buyer
+    // would be hard to explain.
+    ['Coût total (€)', Math.round(getTotalCost(records) * 100) / 100],
+    ['Notes sur le véhicule', vehicle.notes],
+    ['Export du', toIsoDay(exportedAt)],
+  ];
 
-    return records.map((record) => [
-      ...vehicleColumns,
-      record.date,
-      record.mileageAtService,
-      record.title,
-      record.cost,
-      record.description,
-    ]);
-  });
+  const history = records.map((record) => [
+    record.date,
+    record.mileageAtService,
+    record.title,
+    record.cost,
+    record.description,
+  ]);
 
-  return BOM + [COLUMNS, ...rows].map(formatRow).join('\r\n');
+  // Blank line between the two blocks: it's what tells a reader (and
+  // Excel's own import preview) that the table starts below.
+  return BOM + [...identity, [], COLUMNS, ...history].map(formatRow).join('\r\n');
+}
+
+function toIsoDay(date: Date): string {
+  return date.toISOString().slice(0, 10);
 }
 
 function formatRow(cells: readonly unknown[]): string {

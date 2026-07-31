@@ -4,6 +4,7 @@ import { formatMileage } from '@compagnon-meca/domain';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 
+import { ExportVehicleCsvButton } from '@/components/ExportVehicleCsvButton';
 import { MaintenanceList } from '@/components/MaintenanceList';
 import { useAttachmentUrl } from '@/hooks/useAttachmentUrl';
 import { useDeleteMaintenanceRecord, useMaintenanceRecords } from '@/hooks/useMaintenanceRecords';
@@ -62,6 +63,11 @@ export default function VehicleDetailPage() {
           <Link href={`/vehicles/${vehicle.id}/edit`} className="text-primary-600 hover:underline">
             Modifier
           </Link>
+          <ExportVehicleCsvButton
+            vehicleId={vehicle.id}
+            label="Exporter le carnet"
+            className="text-left text-primary-600 hover:underline disabled:opacity-50"
+          />
           <button
             type="button"
             onClick={handleDeleteVehicle}

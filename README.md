@@ -25,7 +25,7 @@ Les deux applications sont indépendantes (pas de code UI partagé) mais consomm
 - [docs/adr/](docs/adr/) — décisions d'architecture (pourquoi ce choix, pas juste quoi)
 - [docs/architecture/data-layer.md](docs/architecture/data-layer.md) — couche de données et couture vers un futur backend, avec diagrammes
 - [docs/architecture/domain-model.md](docs/architecture/domain-model.md) — modèle de données (entités, relations)
-- [docs/architecture/backup-and-export.md](docs/architecture/backup-and-export.md) — sauvegarde JSON, restauration et export CSV
+- [docs/architecture/backup-and-export.md](docs/architecture/backup-and-export.md) — sauvegarde JSON, restauration et carnet d'entretien CSV par véhicule
 - READMEs par package : [packages/domain](packages/domain/README.md), [packages/design-tokens](packages/design-tokens/README.md), [apps/web](apps/web/README.md), [apps/mobile](apps/mobile/README.md)
 
 ## Prérequis
@@ -59,4 +59,4 @@ Un hook pre-commit (Husky + lint-staged) relance automatiquement ESLint/Prettier
 
 ## Statut
 
-v1 : gestion de la flotte (ajout/édition de véhicules, avec photo), historique mécanique (journal d'entretiens) et sauvegarde/export (JSON restaurable, CSV pour tableur), disponibles sur web et mobile. Pas encore de rappels d'entretien automatiques ni de tableau de bord santé — voir [docs/adr/](docs/adr/) pour les décisions d'architecture déjà prises et ce qui a été volontairement laissé de côté pour plus tard.
+v1 : gestion de la flotte (ajout/édition de véhicules, avec photo), historique mécanique (journal d'entretiens) et sauvegarde/export (JSON restaurable pour toute la flotte, CSV par véhicule à donner à un acheteur ou à un garage), disponibles sur web et mobile. Pas encore de rappels d'entretien automatiques ni de tableau de bord santé — voir [docs/adr/](docs/adr/) pour les décisions d'architecture déjà prises et ce qui a été volontairement laissé de côté pour plus tard.

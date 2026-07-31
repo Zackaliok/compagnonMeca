@@ -2,10 +2,10 @@
 
 Deux formats, deux usages distincts :
 
-| Format   | Sens                 | Usage                                                                    |
-| -------- | -------------------- | ------------------------------------------------------------------------ |
-| **JSON** | export **et** import | Sauvegarder / restaurer. Contient tout, photos comprises.                |
-| **CSV**  | export uniquement    | Consulter l'historique dans un tableur. Volontairement non réimportable. |
+| Format   | Portée          | Sens                 | Usage                                                                 |
+| -------- | --------------- | -------------------- | --------------------------------------------------------------------- |
+| **JSON** | toute la flotte | export **et** import | Sauvegarder / restaurer. Contient tout, photos comprises.             |
+| **CSV**  | **un** véhicule | export uniquement    | Le carnet d'entretien à transmettre. Volontairement non réimportable. |
 
 Le CSV est un aplatissement destiné à la lecture humaine : il perd les identifiants, la structure et les photos. En faire un format d'import donnerait l'illusion d'une sauvegarde tout en perdant des données — d'où le choix de ne proposer que le JSON à la restauration.
 
@@ -19,7 +19,7 @@ flowchart TB
         Create["createBackup()<br/>assemble le snapshot"]
         Parse["parseBackup()<br/>valide (zod)"]
         Restore["restoreBackup()<br/>remplace tout"]
-        Csv["exportMaintenanceCsv()<br/>sérialisation à plat"]
+        Csv["exportVehicleMaintenanceCsv()<br/>un véhicule, à plat"]
     end
 
     subgraph Web["apps/web — I/O navigateur"]
@@ -75,9 +75,34 @@ Deux points à connaître :
 - Les repositories exposent `replaceAll()` (vider + réinsérer en conservant ids et timestamps), utilisé uniquement ici — `create()` reste la voie normale et génère ces champs.
 - Côté mobile, l'opération n'est pas dans une transaction unique : les drivers Drizzle `expo-sqlite` et `better-sqlite3` divergent sur les transactions asynchrones, et le code des repositories est partagé entre les deux (le second sert aux tests). En cas d'échec en cours de route, l'utilisateur a toujours son fichier sous la main et peut relancer.
 
-## Le format CSV
+## Le format CSV : un fichier = un véhicule
 
-Une ligne par entretien, avec les colonnes du véhicule répétées — dénormalisé exprès pour être triable et sommable dans un tableur sans jointure.
+Le CSV n'est pas une sauvegarde, c'est un **document qui sort de l'application** : on le donne à un acheteur potentiel ou au garage qui va intervenir sur le véhicule. D'où le choix d'un fichier par véhicule plutôt qu'un export de toute la flotte :
+
+- le lecteur reçoit l'historique du véhicule concerné, et rien d'autre — pas de tri à faire, pas de reste de la flotte partagé par inadvertance ;
+- le fichier est nommé d'après le véhicule (`carnet-entretien-la-bleue-2026-07-31.csv`), parce qu'il va atterrir dans une boîte mail ou un dossier de téléchargements à côté de ceux d'autres personnes.
+
+L'export est proposé à deux endroits : sur la fiche du véhicule (le geste naturel quand on le regarde) et sur l'écran Sauvegarde, qui liste les véhicules avec un bouton chacun.
+
+### Structure du fichier
+
+Un bloc d'identité, une ligne vide, puis le tableau de l'historique :
+
+```
+Carnet d'entretien;La bleue
+Type;Moto
+Marque;Suzuki
+…
+Coût total (€);362,4
+Export du;2026-07-31
+
+Date;Kilométrage (km);Intervention;Coût (€);Notes
+2026-05-10;31000;Vidange + filtre à huile;89,9;Motul 7100 10W40
+```
+
+Les caractéristiques du véhicule sont en tête **une fois**, au lieu d'être répétées sur chaque ligne : avec un seul véhicule par fichier, ces colonnes auraient la même valeur de haut en bas — du bruit sur un document imprimé. Le bloc du bas reste un tableau ordinaire (en-tête + lignes), donc triable et sommable dans un tableur une fois sélectionné. La ligne vide est ce qui signale la séparation, au lecteur comme à l'aperçu d'import d'Excel.
+
+Le bloc d'identité résume aussi l'historique (nombre d'entretiens, premier et dernier, coût total) : le document doit se suffire à lui-même, sans que le lecteur ait à compter les lignes.
 
 Conventions choisies pour un usage francophone (voir `export-csv.ts`) :
 
@@ -85,10 +110,11 @@ Conventions choisies pour un usage francophone (voir `export-csv.ts`) :
 - **BOM UTF-8** en tête — sans lui, les accents des en-têtes sortent en mojibake ;
 - **virgule décimale** pour les coûts, cohérente avec le séparateur.
 
-Un véhicule sans aucun entretien apparaît quand même, avec les colonnes d'intervention vides — un export ne doit rien faire disparaître en silence.
+Un véhicule sans aucun entretien s'exporte quand même : on obtient sa fiche et un tableau vide, ce qui est une information en soi.
 
 ## Tests
 
 - `packages/domain/src/backup/backup.test.ts` — cycle complet export → import, remplacement, remappage des photos, nettoyage des photos orphelines, et les cas de fichier invalide.
-- `packages/domain/src/backup/export-csv.test.ts` — BOM, échappement, virgule décimale, véhicule sans entretien.
+- `packages/domain/src/backup/export-csv.test.ts` — BOM, échappement, virgule décimale, bloc d'identité, isolement d'un véhicule, véhicule sans entretien.
+- `packages/domain/src/backup/file-names.test.ts` — nom de fichier dérivé du véhicule (accents, ponctuation, repli).
 - `replaceAll()` est couvert par la suite « contract » commune, donc vérifié à la fois sur Dexie et sur Drizzle (voir [data-layer.md](data-layer.md)).
