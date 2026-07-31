@@ -12,8 +12,8 @@ export default function EditMaintenanceRecordPage() {
   const { data: record, isLoading } = useMaintenanceRecord(recordId);
   const updateRecord = useUpdateMaintenanceRecord(recordId, vehicleId);
 
-  if (isLoading) return <p className="p-6 text-neutral-500">Chargement…</p>;
-  if (!record) return <p className="p-6 text-danger-600">Entretien introuvable.</p>;
+  if (isLoading) return <p className="p-6 text-foreground-subtle">Chargement…</p>;
+  if (!record) return <p className="p-6 text-danger">Entretien introuvable.</p>;
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-6">

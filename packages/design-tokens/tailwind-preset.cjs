@@ -4,9 +4,11 @@
  * Tailwind config via a bare Node `require()` with no TypeScript loader in
  * the loop — NativeWind's Metro plugin resolves apps/mobile's
  * tailwind.config.js this way (unlike apps/web, where Next's own tooling
- * loads tailwind.config.ts directly). Keep this in sync with colors.ts /
- * spacing.ts / typography.ts by hand; it's a small, low-churn set of
- * values.
+ * loads tailwind.config.ts directly).
+ *
+ * Keep this in sync with colors.ts / semantic-colors.ts / spacing.ts /
+ * typography.ts by hand. src/tailwind-preset.test.ts fails the build if
+ * the two drift apart.
  */
 const colors = {
   primary: {
@@ -35,9 +37,48 @@ const colors = {
     900: '#0f172a',
     950: '#020617',
   },
-  success: { 500: '#22c55e', 600: '#16a34a' },
-  warning: { 500: '#f59e0b', 600: '#d97706' },
-  danger: { 500: '#ef4444', 600: '#dc2626' },
+  success: { 50: '#f0fdf4', 400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 950: '#052e16' },
+  warning: { 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706' },
+  danger: { 400: '#f87171', 500: '#ef4444', 600: '#dc2626' },
+};
+
+const semanticColors = {
+  light: {
+    background: colors.neutral[0],
+    surface: colors.neutral[0],
+    'surface-muted': colors.neutral[100],
+    line: colors.neutral[200],
+    'line-strong': colors.neutral[300],
+    foreground: colors.neutral[900],
+    'foreground-muted': colors.neutral[600],
+    'foreground-subtle': colors.neutral[500],
+    'foreground-faint': colors.neutral[400],
+    accent: colors.primary[600],
+    'accent-strong': colors.primary[700],
+    'accent-soft': colors.primary[50],
+    'on-accent': colors.neutral[0],
+    danger: colors.danger[600],
+    success: colors.success[600],
+    'success-soft': colors.success[50],
+  },
+  dark: {
+    background: colors.neutral[950],
+    surface: colors.neutral[900],
+    'surface-muted': colors.neutral[800],
+    line: colors.neutral[800],
+    'line-strong': colors.neutral[700],
+    foreground: colors.neutral[50],
+    'foreground-muted': colors.neutral[300],
+    'foreground-subtle': colors.neutral[400],
+    'foreground-faint': colors.neutral[500],
+    accent: colors.primary[400],
+    'accent-strong': colors.primary[300],
+    'accent-soft': colors.primary[900],
+    'on-accent': colors.neutral[950],
+    danger: colors.danger[400],
+    success: colors.success[400],
+    'success-soft': colors.success[950],
+  },
 };
 
 const spacing = {
@@ -68,14 +109,40 @@ const fontSizes = {
 
 const fontWeights = { regular: '400', medium: '500', semibold: '600', bold: '700' };
 
+/** `{ surface: 'var(--cm-surface)', … }` — what `bg-surface` resolves to. */
+function semanticColorReferences() {
+  return Object.fromEntries(
+    Object.keys(semanticColors.light).map((name) => [name, `var(--cm-${name})`]),
+  );
+}
+
+/**
+ * `{ '--cm-surface': '#ffffff', … }` for one scheme.
+ * @param {'light' | 'dark'} scheme
+ */
+function schemeVariables(scheme) {
+  /** @type {Record<string, string>} */
+  const values = semanticColors[scheme];
+  return Object.fromEntries(Object.entries(values).map(([name, value]) => [`--cm-${name}`, value]));
+}
+
 module.exports = {
   theme: {
     extend: {
-      colors,
+      colors: { ...colors, ...semanticColorReferences() },
       spacing,
       borderRadius: radii,
       fontSize: fontSizes,
       fontWeight: fontWeights,
     },
   },
+  plugins: [
+    /** @param {{ addBase: (base: Record<string, Record<string, string>>) => void }} api */
+    ({ addBase }) => {
+      addBase({
+        ':root': schemeVariables('light'),
+        '.dark:root': schemeVariables('dark'),
+      });
+    },
+  ],
 };

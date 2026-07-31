@@ -70,12 +70,12 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
     >
       <ScrollView
-        className="flex-1 bg-white p-4"
+        className="flex-1 bg-background p-4"
         contentContainerClassName="gap-4 pb-8"
         keyboardShouldPersistTaps="handled"
       >
         <View className="gap-1">
-          <Text className="text-sm font-medium text-neutral-700">Type</Text>
+          <Text className="text-sm font-medium text-foreground-muted">Type</Text>
           <Controller
             control={control}
             name="type"
@@ -87,9 +87,9 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
                     <Pressable
                       key={type}
                       onPress={() => field.onChange(type)}
-                      className={`rounded-full border px-3 py-2 ${selected ? 'border-primary-600 bg-primary-50' : 'border-neutral-300'}`}
+                      className={`rounded-full border px-3 py-2 ${selected ? 'border-accent bg-accent-soft' : 'border-line-strong'}`}
                     >
-                      <Text className={selected ? 'text-primary-700' : 'text-neutral-700'}>
+                      <Text className={selected ? 'text-accent-strong' : 'text-foreground-muted'}>
                         {vehicleTypeLabels[type]}
                       </Text>
                     </Pressable>
@@ -139,17 +139,17 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
         />
 
         <View className="gap-2">
-          <Text className="text-sm font-medium text-neutral-700">Photo (optionnel)</Text>
+          <Text className="text-sm font-medium text-foreground-muted">Photo (optionnel)</Text>
           {photoUri && <Image source={{ uri: photoUri }} className="h-32 w-32 rounded-md" />}
           <Pressable
             onPress={handlePickPhoto}
-            className="self-start rounded-md border border-neutral-300 px-3 py-2"
+            className="self-start rounded-md border border-line-strong px-3 py-2"
           >
-            <Text className="text-neutral-700">
+            <Text className="text-foreground-muted">
               {photoUri ? 'Changer la photo' : 'Choisir une photo'}
             </Text>
           </Pressable>
-          {photoError && <Text className="text-sm text-danger-600">{photoError}</Text>}
+          {photoError && <Text className="text-sm text-danger">{photoError}</Text>}
         </View>
 
         <FormTextField
@@ -163,9 +163,9 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
         <Pressable
           onPress={handleSubmit(onSubmit)}
           disabled={isSubmitting}
-          className="mt-2 items-center rounded-md bg-primary-600 px-4 py-3 disabled:opacity-50"
+          className="mt-2 items-center rounded-md bg-accent px-4 py-3 disabled:opacity-50"
         >
-          <Text className="font-medium text-white">{submitLabel}</Text>
+          <Text className="font-medium text-on-accent">{submitLabel}</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>

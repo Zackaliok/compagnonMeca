@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 
 import { ExportVehicleCsvButton } from '@/components/ExportVehicleCsvButton';
+import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 import { useExportBackupJson, useImportBackupJson } from '@/hooks/useBackup';
 import { useVehicles } from '@/hooks/useVehicles';
 import { describeImportError } from '@/lib/backup-error-messages';
@@ -57,15 +58,24 @@ export default function BackupPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 p-6">
       <div className="flex flex-col gap-1">
-        <Link href="/vehicles" className="text-sm text-primary-600 hover:underline">
+        <Link href="/vehicles" className="text-sm text-accent hover:underline">
           ← Ma flotte
         </Link>
-        <h1 className="text-2xl font-semibold">Sauvegarde et export</h1>
+        <h1 className="text-2xl font-semibold">Réglages</h1>
       </div>
 
       <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Apparence</h2>
+        <p className="text-foreground-muted">
+          L&apos;application suit le thème de votre appareil. Choisissez Clair ou Sombre pour le
+          forcer sur ce navigateur.
+        </p>
+        <ThemeSwitcher />
+      </section>
+
+      <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Sauvegarder</h2>
-        <p className="text-neutral-600">
+        <p className="text-foreground-muted">
           Le fichier de sauvegarde contient tous vos véhicules, leur historique d&apos;entretien et
           leurs photos. Conservez-le en lieu sûr : c&apos;est votre seule copie, l&apos;application
           ne stocke rien en ligne.
@@ -74,18 +84,18 @@ export default function BackupPage() {
           type="button"
           onClick={handleExportJson}
           disabled={exportJson.isPending}
-          className="self-start rounded-md bg-primary-600 px-4 py-2 font-medium text-white disabled:opacity-50"
+          className="self-start rounded-md bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-50"
         >
           {exportJson.isPending ? 'Préparation…' : 'Télécharger la sauvegarde (JSON)'}
         </button>
         {exportJson.isError && (
-          <p className="text-sm text-danger-600">La sauvegarde n&apos;a pas pu être créée.</p>
+          <p className="text-sm text-danger">La sauvegarde n&apos;a pas pu être créée.</p>
         )}
       </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Le carnet d&apos;entretien d&apos;un véhicule</h2>
-        <p className="text-neutral-600">
+        <p className="text-foreground-muted">
           Un fichier CSV <strong>par véhicule</strong> : sa fiche et tout son historique, à ouvrir
           dans Excel ou LibreOffice, à imprimer ou à envoyer à un acheteur ou au garage qui va
           travailler dessus. Chaque fichier ne parle que du véhicule choisi. Il ne peut pas être
@@ -93,18 +103,18 @@ export default function BackupPage() {
         </p>
 
         {vehicles?.length === 0 && (
-          <p className="text-neutral-500">Aucun véhicule à exporter pour l&apos;instant.</p>
+          <p className="text-foreground-subtle">Aucun véhicule à exporter pour l&apos;instant.</p>
         )}
 
         <ul className="flex flex-col gap-2">
           {vehicles?.map((vehicle) => (
             <li
               key={vehicle.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-neutral-200 p-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line p-3"
             >
               <div>
                 <p className="font-medium">{vehicleDisplayName(vehicle)}</p>
-                <p className="text-sm text-neutral-500">
+                <p className="text-sm text-foreground-subtle">
                   {vehicleTypeLabels[vehicle.type]} · {vehicle.make} {vehicle.model}
                   {vehicle.registration ? ` · ${vehicle.registration}` : ''}
                 </p>
@@ -112,7 +122,7 @@ export default function BackupPage() {
               <ExportVehicleCsvButton
                 vehicleId={vehicle.id}
                 label="Télécharger le carnet (CSV)"
-                className="rounded-md border border-neutral-300 px-4 py-2 font-medium disabled:opacity-50"
+                className="rounded-md border border-line-strong px-4 py-2 font-medium disabled:opacity-50"
               />
             </li>
           ))}
@@ -121,7 +131,7 @@ export default function BackupPage() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Restaurer</h2>
-        <p className="text-neutral-600">
+        <p className="text-foreground-muted">
           Charger une sauvegarde JSON <strong>remplace intégralement</strong> les données
           actuellement dans l&apos;application. Une confirmation vous sera demandée. Les factures
           PDF ne sont pas dans le fichier de sauvegarde : une restauration les efface.
@@ -137,20 +147,20 @@ export default function BackupPage() {
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={importJson.isPending}
-          className="self-start rounded-md border border-danger-600 px-4 py-2 font-medium text-danger-600 disabled:opacity-50"
+          className="self-start rounded-md border border-danger px-4 py-2 font-medium text-danger disabled:opacity-50"
         >
           {importJson.isPending ? 'Restauration…' : 'Choisir un fichier de sauvegarde'}
         </button>
 
         {restored && (
-          <div className="rounded-md border border-success-500 bg-success-500/10 p-3 text-sm">
+          <div className="rounded-md border border-success bg-success-soft p-3 text-sm">
             <p>
               Sauvegarde restaurée : {restored.vehicles} véhicule
               {restored.vehicles > 1 ? 's' : ''} et {restored.maintenanceRecords} entretien
               {restored.maintenanceRecords > 1 ? 's' : ''}.
             </p>
             {restored.photosSkipped > 0 && (
-              <p className="mt-1 text-neutral-600">
+              <p className="mt-1 text-foreground-muted">
                 {restored.photosSkipped} photo{restored.photosSkipped > 1 ? 's' : ''} n&apos;
                 {restored.photosSkipped > 1 ? 'ont' : 'a'} pas pu être restaurée
                 {restored.photosSkipped > 1 ? 's' : ''}.
@@ -158,7 +168,7 @@ export default function BackupPage() {
             )}
           </div>
         )}
-        {importError && <p className="text-sm text-danger-600">{importError}</p>}
+        {importError && <p className="text-sm text-danger">{importError}</p>}
       </section>
     </main>
   );

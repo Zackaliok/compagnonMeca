@@ -7,3 +7,4 @@ Décisions d'architecture prises sur ce projet, dans l'ordre chronologique. Form
 - [0003 — Local-first avec pattern repository](0003-local-first-repository-pattern.md)
 - [0004 — Dexie (web) / Drizzle + expo-sqlite (mobile)](0004-web-dexie-mobile-drizzle-data-layer.md)
 - [0005 — React doit être épinglé identiquement entre web et mobile](0005-monorepo-react-version-pinning.md)
+- [0006 — Thème clair/sombre par tokens sémantiques](0006-theme-semantic-color-tokens.md)

@@ -3,6 +3,8 @@ import type { Control, FieldValues, Path } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { useThemeColors } from '../theme/useThemeColors';
+
 export interface FormTextFieldProps<T extends FieldValues> extends Omit<
   TextInputProps,
   'value' | 'onChangeText' | 'onBlur'
@@ -26,7 +28,7 @@ export function FormTextField<T extends FieldValues>({
 }: FormTextFieldProps<T>) {
   return (
     <View className="gap-1">
-      <Text className="text-sm font-medium text-neutral-700">{label}</Text>
+      <Text className="text-sm font-medium text-foreground-muted">{label}</Text>
       <Controller
         control={control}
         name={name}
@@ -40,7 +42,7 @@ export function FormTextField<T extends FieldValues>({
           />
         )}
       />
-      {error && <Text className="text-sm text-danger-600">{error}</Text>}
+      {error && <Text className="text-sm text-danger">{error}</Text>}
     </View>
   );
 }
@@ -67,6 +69,7 @@ function NumericAwareInput({
   inputProps: Omit<TextInputProps, 'value' | 'onChangeText' | 'onBlur'>;
 }) {
   const [text, setText] = useState(() => (value == null ? '' : String(value)));
+  const colors = useThemeColors();
 
   return (
     <TextInput
@@ -82,8 +85,11 @@ function NumericAwareInput({
         onChange(nextText.trim() === '' || Number.isNaN(parsed) ? undefined : parsed);
       }}
       keyboardType={numeric ? 'numeric' : 'default'}
-      className="rounded-md border border-neutral-300 px-3 py-2 text-base"
-      placeholderTextColor="#94a3b8"
+      // A TextInput's own text stays black unless told otherwise, which is
+      // invisible on a dark surface; `placeholderTextColor` has no class
+      // equivalent, hence the resolved token.
+      className="rounded-md border border-line-strong bg-surface px-3 py-2 text-base text-foreground"
+      placeholderTextColor={colors['foreground-faint']}
       {...inputProps}
     />
   );

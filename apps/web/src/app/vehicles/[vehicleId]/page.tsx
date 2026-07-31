@@ -21,8 +21,8 @@ export default function VehicleDetailPage() {
   const deleteRecord = useDeleteMaintenanceRecord(vehicleId);
   const photoUrl = useAttachmentUrl(vehicle?.photoUri);
 
-  if (isLoading) return <p className="p-6 text-neutral-500">Chargement…</p>;
-  if (!vehicle) return <p className="p-6 text-danger-600">Véhicule introuvable.</p>;
+  if (isLoading) return <p className="p-6 text-foreground-subtle">Chargement…</p>;
+  if (!vehicle) return <p className="p-6 text-danger">Véhicule introuvable.</p>;
 
   async function handleDeleteVehicle() {
     if (!vehicle || !confirm('Supprimer ce véhicule et tout son historique ?')) return;
@@ -43,7 +43,7 @@ export default function VehicleDetailPage() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={photoUrl} alt="" className="h-20 w-20 rounded-md object-cover" />
           ) : (
-            <div className="flex h-20 w-20 items-center justify-center rounded-md bg-neutral-100 text-2xl text-neutral-400">
+            <div className="flex h-20 w-20 items-center justify-center rounded-md bg-surface-muted text-2xl text-foreground-faint">
               {vehicleTypeLabels[vehicle.type][0]}
             </div>
           )}
@@ -51,40 +51,42 @@ export default function VehicleDetailPage() {
             <h1 className="text-2xl font-semibold">
               {vehicle.nickname || `${vehicle.make} ${vehicle.model}`}
             </h1>
-            <p className="text-neutral-500">
+            <p className="text-foreground-subtle">
               {vehicleTypeLabels[vehicle.type]} · {vehicle.make} {vehicle.model}
               {vehicle.year ? ` · ${vehicle.year}` : ''}
             </p>
-            <p className="text-neutral-500">{formatMileage(vehicle.currentMileage)}</p>
-            {vehicle.registration && <p className="text-neutral-500">{vehicle.registration}</p>}
+            <p className="text-foreground-subtle">{formatMileage(vehicle.currentMileage)}</p>
+            {vehicle.registration && (
+              <p className="text-foreground-subtle">{vehicle.registration}</p>
+            )}
           </div>
         </div>
         <div className="flex flex-col gap-2 text-sm">
-          <Link href={`/vehicles/${vehicle.id}/edit`} className="text-primary-600 hover:underline">
+          <Link href={`/vehicles/${vehicle.id}/edit`} className="text-accent hover:underline">
             Modifier
           </Link>
           <ExportVehicleCsvButton
             vehicleId={vehicle.id}
             label="Exporter le carnet"
-            className="text-left text-primary-600 hover:underline disabled:opacity-50"
+            className="text-left text-accent hover:underline disabled:opacity-50"
           />
           <button
             type="button"
             onClick={handleDeleteVehicle}
-            className="text-danger-600 hover:underline"
+            className="text-danger hover:underline"
           >
             Supprimer
           </button>
         </div>
       </div>
 
-      {vehicle.notes && <p className="text-neutral-600">{vehicle.notes}</p>}
+      {vehicle.notes && <p className="text-foreground-muted">{vehicle.notes}</p>}
 
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">Historique mécanique</h2>
         <Link
           href={`/vehicles/${vehicle.id}/maintenance/new`}
-          className="rounded-md bg-primary-600 px-4 py-2 font-medium text-white"
+          className="rounded-md bg-accent px-4 py-2 font-medium text-on-accent"
         >
           Ajouter un entretien
         </Link>

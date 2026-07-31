@@ -16,7 +16,7 @@ export function MaintenanceList({
   onDelete: (id: string) => void;
 }) {
   if (records.length === 0) {
-    return <p className="text-neutral-500">Aucun entretien enregistré pour ce véhicule.</p>;
+    return <p className="text-foreground-subtle">Aucun entretien enregistré pour ce véhicule.</p>;
   }
 
   return (
@@ -27,30 +27,30 @@ export function MaintenanceList({
         return (
           <li
             key={record.id}
-            className="flex items-center justify-between rounded-lg border border-neutral-200 p-3"
+            className="flex items-center justify-between rounded-lg border border-line p-3"
           >
             <div className="flex flex-col items-start">
               <span className="font-medium">{record.title}</span>
-              <span className="text-sm text-neutral-500">
+              <span className="text-sm text-foreground-subtle">
                 {record.date} · {formatMileage(record.mileageAtService)}
                 {record.cost != null ? ` · ${formatCost(record.cost)}` : ''}
               </span>
               {record.description && (
-                <span className="text-sm text-neutral-600">{record.description}</span>
+                <span className="text-sm text-foreground-muted">{record.description}</span>
               )}
               {invoice && <InvoiceLink invoice={invoice} />}
             </div>
             <div className="flex gap-3 text-sm">
               <Link
                 href={`/vehicles/${vehicleId}/maintenance/${record.id}/edit`}
-                className="text-primary-600 hover:underline"
+                className="text-accent hover:underline"
               >
                 Modifier
               </Link>
               <button
                 type="button"
                 onClick={() => onDelete(record.id)}
-                className="text-danger-600 hover:underline"
+                className="text-danger hover:underline"
               >
                 Supprimer
               </button>

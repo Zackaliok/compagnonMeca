@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@compagnon-meca/design-tokens": "workspace:*",
     "@compagnon-meca/domain": "workspace:*",
     "@expo/metro-runtime": "~6.1.2",
     "@hookform/resolvers": "^3.9.1",
@@ -30,7 +31,6 @@
   },
   "devDependencies": {
     "@compagnon-meca/config-eslint": "workspace:*",
-    "@compagnon-meca/design-tokens": "workspace:*",
     "@types/better-sqlite3": "^7.6.11",
     "@types/react": "~19.1.17",
     "better-sqlite3": "^11.5.0",

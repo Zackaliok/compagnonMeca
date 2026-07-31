@@ -15,7 +15,9 @@ export function MaintenanceList({
   onDelete: (id: string) => void;
 }) {
   if (records.length === 0) {
-    return <Text className="text-neutral-500">Aucun entretien enregistré pour ce véhicule.</Text>;
+    return (
+      <Text className="text-foreground-subtle">Aucun entretien enregistré pour ce véhicule.</Text>
+    );
   }
 
   return (
@@ -23,27 +25,27 @@ export function MaintenanceList({
       {sortByDateDesc(records).map((record) => (
         <View
           key={record.id}
-          className="flex-row items-center justify-between rounded-lg border border-neutral-200 p-3"
+          className="flex-row items-center justify-between rounded-lg border border-line p-3"
         >
           <View className="flex-1 gap-0.5">
-            <Text className="font-medium text-neutral-900">{record.title}</Text>
-            <Text className="text-sm text-neutral-500">
+            <Text className="font-medium text-foreground">{record.title}</Text>
+            <Text className="text-sm text-foreground-subtle">
               {record.date} · {formatMileage(record.mileageAtService)}
               {record.cost != null ? ` · ${formatCost(record.cost)}` : ''}
             </Text>
             {record.description && (
-              <Text className="text-sm text-neutral-600">{record.description}</Text>
+              <Text className="text-sm text-foreground-muted">{record.description}</Text>
             )}
             <InvoiceButton invoice={getInvoice(record)} />
           </View>
           <View className="flex-row gap-3">
             <Link href={`/vehicles/${vehicleId}/maintenance/${record.id}/edit`} asChild>
               <Pressable>
-                <Text className="text-primary-600">Modifier</Text>
+                <Text className="text-accent">Modifier</Text>
               </Pressable>
             </Link>
             <Pressable onPress={() => onDelete(record.id)}>
-              <Text className="text-danger-600">Supprimer</Text>
+              <Text className="text-danger">Supprimer</Text>
             </Pressable>
           </View>
         </View>
@@ -69,7 +71,7 @@ function InvoiceButton({ invoice }: { invoice: Attachment | undefined }) {
 
   return (
     <Pressable onPress={handlePress} className="self-start pt-0.5">
-      <Text className="text-sm text-primary-600">📄 Facture</Text>
+      <Text className="text-sm text-accent">📄 Facture</Text>
     </Pressable>
   );
 }

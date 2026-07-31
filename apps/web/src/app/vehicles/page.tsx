@@ -13,23 +13,23 @@ export default function VehiclesPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Ma flotte</h1>
         <div className="flex items-center gap-4">
-          <Link href="/sauvegarde" className="text-sm text-primary-600 hover:underline">
-            Sauvegarde
+          <Link href="/sauvegarde" className="text-sm text-accent hover:underline">
+            Réglages
           </Link>
           <Link
             href="/vehicles/new"
-            className="rounded-md bg-primary-600 px-4 py-2 font-medium text-white"
+            className="rounded-md bg-accent px-4 py-2 font-medium text-on-accent"
           >
             Ajouter un véhicule
           </Link>
         </div>
       </div>
 
-      {isLoading && <p className="text-neutral-500">Chargement…</p>}
-      {isError && <p className="text-danger-600">Impossible de charger vos véhicules.</p>}
+      {isLoading && <p className="text-foreground-subtle">Chargement…</p>}
+      {isError && <p className="text-danger">Impossible de charger vos véhicules.</p>}
 
       {vehicles && vehicles.length === 0 && (
-        <p className="text-neutral-500">
+        <p className="text-foreground-subtle">
           Aucun véhicule pour l&apos;instant. Ajoutez-en un pour commencer à suivre son entretien.
         </p>
       )}

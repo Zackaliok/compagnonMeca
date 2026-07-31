@@ -37,7 +37,7 @@ export function ExportVehicleCsvButton({
         {exportCsv.isPending ? 'Préparation…' : label}
       </button>
       {exportCsv.isError && (
-        <p className="text-sm text-danger-600">L&apos;export n&apos;a pas pu être créé.</p>
+        <p className="text-sm text-danger">L&apos;export n&apos;a pas pu être créé.</p>
       )}
     </>
   );
