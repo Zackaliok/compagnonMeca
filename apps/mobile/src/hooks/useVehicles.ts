@@ -1,4 +1,5 @@
 import type { NewVehicleInput, UpdateVehicleInput } from '@compagnon-meca/domain';
+import { deleteAttachmentBytes } from '@compagnon-meca/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useRepositories } from '../data/repository-context';
@@ -38,12 +39,21 @@ export function useUpdateVehicle(id: string) {
 }
 
 export function useDeleteVehicle() {
-  const { vehicleRepository, maintenanceRecordRepository } = useRepositories();
+  const { vehicleRepository, maintenanceRecordRepository, attachmentStorage } = useRepositories();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
+      // Read the references before the rows holding them are gone.
+      const vehicle = await vehicleRepository.getById(id);
+      const records = await maintenanceRecordRepository.listByVehicle(id);
+
       await maintenanceRecordRepository.deleteByVehicle(id);
       await vehicleRepository.delete(id);
+
+      await deleteAttachmentBytes(attachmentStorage, [
+        vehicle?.photoUri,
+        ...records.flatMap((record) => record.attachments.map((attachment) => attachment.uri)),
+      ]);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: vehiclesKey }),
   });

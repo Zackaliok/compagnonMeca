@@ -1,10 +1,11 @@
 import type { MaintenanceRecord, MaintenanceRecordInput } from '@compagnon-meca/domain';
-import { maintenanceRecordInputSchema } from '@compagnon-meca/domain';
+import { getInvoice, maintenanceRecordInputSchema, withInvoice } from '@compagnon-meca/domain';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { FormTextField } from './FormTextField';
+import { InvoiceField } from './InvoiceField';
 
 export interface MaintenanceRecordFormProps {
   vehicleId: string;
@@ -22,6 +23,8 @@ export function MaintenanceRecordForm({
   const {
     control,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<MaintenanceRecordInput>({
     resolver: zodResolver(maintenanceRecordInputSchema),
@@ -31,6 +34,8 @@ export function MaintenanceRecordForm({
       attachments: [],
     },
   });
+
+  const attachments = watch('attachments') ?? [];
 
   return (
     <KeyboardAvoidingView
@@ -87,6 +92,13 @@ export function MaintenanceRecordForm({
           label="Notes (optionnel)"
           multiline
           numberOfLines={3}
+        />
+
+        <InvoiceField
+          invoice={getInvoice({ attachments })}
+          onChange={(invoice) =>
+            setValue('attachments', withInvoice(attachments, invoice), { shouldDirty: true })
+          }
         />
 
         <Pressable

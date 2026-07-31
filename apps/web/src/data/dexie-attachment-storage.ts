@@ -9,7 +9,7 @@ import type {
 import type { CompagnonMecaDb } from './dexie-db';
 
 /**
- * Web implementation: photos/receipts are stored as Blobs directly in a
+ * Web implementation: photos and invoices are stored as Blobs directly in a
  * Dexie table, keyed by a generated uri. Mobile stores the bytes on the
  * filesystem instead (see apps/mobile) — this asymmetry is why attachment
  * storage is its own interface, separate from the entity repositories.

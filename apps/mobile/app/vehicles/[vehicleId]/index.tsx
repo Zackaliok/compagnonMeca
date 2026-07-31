@@ -2,6 +2,7 @@ import { formatMileage } from '@compagnon-meca/domain';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { ExportVehicleCsvButton } from '../../../src/components/ExportVehicleCsvButton';
 import { MaintenanceList } from '../../../src/components/MaintenanceList';
 import {
   useDeleteMaintenanceRecord,
@@ -93,6 +94,8 @@ export default function VehicleDetailScreen() {
           </Pressable>
         </View>
       </View>
+
+      <ExportVehicleCsvButton vehicleId={vehicle.id} label="Exporter le carnet (CSV)" />
 
       {vehicle.notes && <Text className="text-neutral-600">{vehicle.notes}</Text>}
 

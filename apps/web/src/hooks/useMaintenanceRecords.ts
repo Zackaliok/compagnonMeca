@@ -2,6 +2,7 @@ import type {
   NewMaintenanceRecordInput,
   UpdateMaintenanceRecordInput,
 } from '@compagnon-meca/domain';
+import { deleteAttachmentBytes, orphanedUris } from '@compagnon-meca/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useRepositories } from '@/data/repository-context';
@@ -35,11 +36,23 @@ export function useCreateMaintenanceRecord(vehicleId: string) {
 }
 
 export function useUpdateMaintenanceRecord(id: string, vehicleId: string) {
-  const { maintenanceRecordRepository } = useRepositories();
+  const { maintenanceRecordRepository, attachmentStorage } = useRepositories();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: UpdateMaintenanceRecordInput) =>
-      maintenanceRecordRepository.update(id, input),
+    mutationFn: async (input: UpdateMaintenanceRecordInput) => {
+      const previous = await maintenanceRecordRepository.getById(id);
+      const updated = await maintenanceRecordRepository.update(id, input);
+
+      // A replaced or removed invoice is unreachable once the record no
+      // longer points at it, and a PDF is worth more than a stale row.
+      if (previous) {
+        await deleteAttachmentBytes(
+          attachmentStorage,
+          orphanedUris(previous.attachments, updated.attachments),
+        );
+      }
+      return updated;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: recordsKey(vehicleId) });
       queryClient.invalidateQueries({ queryKey: recordKey(id) });
@@ -48,10 +61,18 @@ export function useUpdateMaintenanceRecord(id: string, vehicleId: string) {
 }
 
 export function useDeleteMaintenanceRecord(vehicleId: string) {
-  const { maintenanceRecordRepository } = useRepositories();
+  const { maintenanceRecordRepository, attachmentStorage } = useRepositories();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => maintenanceRecordRepository.delete(id),
+    mutationFn: async (id: string) => {
+      const record = await maintenanceRecordRepository.getById(id);
+      await maintenanceRecordRepository.delete(id);
+      // After the record is gone: nothing else references its invoice.
+      await deleteAttachmentBytes(
+        attachmentStorage,
+        (record?.attachments ?? []).map((attachment) => attachment.uri),
+      );
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: recordsKey(vehicleId) }),
   });
 }

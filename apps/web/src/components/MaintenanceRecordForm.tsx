@@ -1,9 +1,11 @@
 'use client';
 
 import type { MaintenanceRecord, MaintenanceRecordInput } from '@compagnon-meca/domain';
-import { maintenanceRecordInputSchema } from '@compagnon-meca/domain';
+import { getInvoice, maintenanceRecordInputSchema, withInvoice } from '@compagnon-meca/domain';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
+
+import { InvoiceField } from '@/components/InvoiceField';
 
 export interface MaintenanceRecordFormProps {
   vehicleId: string;
@@ -21,6 +23,8 @@ export function MaintenanceRecordForm({
   const {
     register,
     handleSubmit,
+    setValue,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<MaintenanceRecordInput>({
     resolver: zodResolver(maintenanceRecordInputSchema),
@@ -30,6 +34,10 @@ export function MaintenanceRecordForm({
       attachments: [],
     },
   });
+
+  // useWatch rather than the form's watch(): the latter can't be memoized,
+  // which opts the whole component out of the React Compiler.
+  const attachments = useWatch({ control, name: 'attachments' }) ?? [];
 
   return (
     <form
@@ -107,6 +115,13 @@ export function MaintenanceRecordForm({
           className="rounded-md border border-neutral-300 px-3 py-2"
         />
       </div>
+
+      <InvoiceField
+        invoice={getInvoice({ attachments })}
+        onChange={(invoice) =>
+          setValue('attachments', withInvoice(attachments, invoice), { shouldDirty: true })
+        }
+      />
 
       <button
         type="submit"

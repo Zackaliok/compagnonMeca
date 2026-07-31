@@ -8,7 +8,7 @@ import type {
 import { Directory, File, Paths } from 'expo-file-system';
 
 /**
- * Mobile implementation: photos/receipts are copied into the app's
+ * Mobile implementation: photos and invoices are copied into the app's
  * document directory and only the resulting file:// path is kept —
  * mirroring web's DexieAttachmentStorage, which stores the bytes
  * themselves (see apps/web/src/data/dexie-attachment-storage.ts).

@@ -12,6 +12,8 @@ export * from './repositories/attachment-storage';
 export * from './repositories/maintenance-record-repository';
 export * from './repositories/vehicle-repository';
 
+export * from './attachments';
+
 export * from './logic/aggregate';
 export * from './logic/format';
 export * from './logic/id';
