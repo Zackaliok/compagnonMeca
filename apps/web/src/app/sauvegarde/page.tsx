@@ -1,30 +1,34 @@
 'use client';
 
-import { BACKUP_MIME_TYPES, backupFileName, type RestoreSummary } from '@compagnon-meca/domain';
+import {
+  BACKUP_MIME_TYPES,
+  backupFileName,
+  vehicleDisplayName,
+  type RestoreSummary,
+} from '@compagnon-meca/domain';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 
-import { useExportBackupJson, useExportCsv, useImportBackupJson } from '@/hooks/useBackup';
+import { ExportVehicleCsvButton } from '@/components/ExportVehicleCsvButton';
+import { useExportBackupJson, useImportBackupJson } from '@/hooks/useBackup';
+import { useVehicles } from '@/hooks/useVehicles';
 import { describeImportError } from '@/lib/backup-error-messages';
 import { downloadTextFile } from '@/lib/download-file';
+import { vehicleTypeLabels } from '@/lib/vehicle-type-labels';
 
 export default function BackupPage() {
   const exportJson = useExportBackupJson();
-  const exportCsv = useExportCsv();
   const importJson = useImportBackupJson();
+  const { data: vehicles } = useVehicles();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [restored, setRestored] = useState<RestoreSummary | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
 
-  async function handleExportJson() {
-    const contents = await exportJson.mutateAsync();
-    downloadTextFile(contents, backupFileName('json'), BACKUP_MIME_TYPES.json);
-  }
-
-  async function handleExportCsv() {
-    const contents = await exportCsv.mutateAsync();
-    downloadTextFile(contents, backupFileName('csv'), BACKUP_MIME_TYPES.csv);
+  function handleExportJson() {
+    exportJson.mutate(undefined, {
+      onSuccess: (contents) => downloadTextFile(contents, backupFileName(), BACKUP_MIME_TYPES.json),
+    });
   }
 
   async function handleFileSelected(event: React.ChangeEvent<HTMLInputElement>) {
@@ -80,30 +84,47 @@ export default function BackupPage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Exporter pour un tableur</h2>
+        <h2 className="text-lg font-semibold">Le carnet d&apos;entretien d&apos;un véhicule</h2>
         <p className="text-neutral-600">
-          Un fichier CSV de tout votre historique, à ouvrir dans Excel ou LibreOffice. Pratique pour
-          consulter ou imprimer, mais il ne peut pas être réimporté — utilisez la sauvegarde JSON
-          pour ça.
+          Un fichier CSV <strong>par véhicule</strong> : sa fiche et tout son historique, à ouvrir
+          dans Excel ou LibreOffice, à imprimer ou à envoyer à un acheteur ou au garage qui va
+          travailler dessus. Chaque fichier ne parle que du véhicule choisi. Il ne peut pas être
+          réimporté — c&apos;est la sauvegarde JSON qui sert à ça.
         </p>
-        <button
-          type="button"
-          onClick={handleExportCsv}
-          disabled={exportCsv.isPending}
-          className="self-start rounded-md border border-neutral-300 px-4 py-2 font-medium disabled:opacity-50"
-        >
-          {exportCsv.isPending ? 'Préparation…' : "Télécharger l'historique (CSV)"}
-        </button>
-        {exportCsv.isError && (
-          <p className="text-sm text-danger-600">L&apos;export n&apos;a pas pu être créé.</p>
+
+        {vehicles?.length === 0 && (
+          <p className="text-neutral-500">Aucun véhicule à exporter pour l&apos;instant.</p>
         )}
+
+        <ul className="flex flex-col gap-2">
+          {vehicles?.map((vehicle) => (
+            <li
+              key={vehicle.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-neutral-200 p-3"
+            >
+              <div>
+                <p className="font-medium">{vehicleDisplayName(vehicle)}</p>
+                <p className="text-sm text-neutral-500">
+                  {vehicleTypeLabels[vehicle.type]} · {vehicle.make} {vehicle.model}
+                  {vehicle.registration ? ` · ${vehicle.registration}` : ''}
+                </p>
+              </div>
+              <ExportVehicleCsvButton
+                vehicleId={vehicle.id}
+                label="Télécharger le carnet (CSV)"
+                className="rounded-md border border-neutral-300 px-4 py-2 font-medium disabled:opacity-50"
+              />
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Restaurer</h2>
         <p className="text-neutral-600">
           Charger une sauvegarde JSON <strong>remplace intégralement</strong> les données
-          actuellement dans l&apos;application. Une confirmation vous sera demandée.
+          actuellement dans l&apos;application. Une confirmation vous sera demandée. Les factures
+          PDF ne sont pas dans le fichier de sauvegarde : une restauration les efface.
         </p>
         <input
           ref={fileInputRef}

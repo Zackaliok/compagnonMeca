@@ -1,9 +1,10 @@
 import {
   createBackup,
-  exportMaintenanceCsv,
+  exportVehicleMaintenanceCsv,
   parseBackup,
   restoreBackup,
   serializeBackup,
+  vehicleExportFileName,
   type RestoreSummary,
 } from '@compagnon-meca/domain';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -18,16 +19,20 @@ export function useExportBackupJson() {
   });
 }
 
-export function useExportCsv() {
+/** One CSV per vehicle — see `exportVehicleMaintenanceCsv` for why. */
+export function useExportVehicleCsv() {
   const { vehicleRepository, maintenanceRecordRepository } = useRepositories();
   return useMutation({
-    mutationFn: async () => {
-      const vehicles = await vehicleRepository.list();
-      const maintenanceRecords = (
-        await Promise.all(vehicles.map((v) => maintenanceRecordRepository.listByVehicle(v.id)))
-      ).flat();
+    mutationFn: async (vehicleId: string) => {
+      const vehicle = await vehicleRepository.getById(vehicleId);
+      if (!vehicle) throw new Error('Véhicule introuvable.');
 
-      return exportMaintenanceCsv({ vehicles, maintenanceRecords, vehicleTypeLabels });
+      const maintenanceRecords = await maintenanceRecordRepository.listByVehicle(vehicleId);
+
+      return {
+        fileName: vehicleExportFileName(vehicle),
+        contents: exportVehicleMaintenanceCsv({ vehicle, maintenanceRecords, vehicleTypeLabels }),
+      };
     },
   });
 }

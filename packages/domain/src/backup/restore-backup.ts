@@ -48,12 +48,17 @@ export interface RestoreSummary {
  * back fresh, platform-specific uris) and every reference is rewritten to
  * match — the uris inside the file came from whichever device exported it
  * and mean nothing here.
+ *
+ * Any attachment the file doesn't carry bytes for is dropped rather than
+ * restored as a dangling reference. Invoices are never in the file (see
+ * `createBackup`), so restoring replaces them with nothing — which is why
+ * both apps warn that a restore is a full replacement.
  */
 export async function restoreBackup(
   backup: Backup,
   { vehicleRepository, maintenanceRecordRepository, attachmentStorage }: BackupSources,
 ): Promise<RestoreSummary> {
-  const supersededUris = await collectStoredPhotoUris(
+  const supersededUris = await collectStoredAttachmentUris(
     vehicleRepository,
     maintenanceRecordRepository,
   );
@@ -99,7 +104,7 @@ export async function restoreBackup(
   };
 }
 
-async function collectStoredPhotoUris(
+async function collectStoredAttachmentUris(
   vehicleRepository: BackupSources['vehicleRepository'],
   maintenanceRecordRepository: BackupSources['maintenanceRecordRepository'],
 ): Promise<Set<string>> {
