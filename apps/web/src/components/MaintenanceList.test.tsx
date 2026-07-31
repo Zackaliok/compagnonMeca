@@ -1,6 +1,8 @@
-import type { MaintenanceRecord } from '@compagnon-meca/domain';
+import type { Attachment, MaintenanceRecord } from '@compagnon-meca/domain';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
+import { renderWithProviders } from '@/test-utils';
 
 import { MaintenanceList } from './MaintenanceList';
 
@@ -46,5 +48,31 @@ describe('MaintenanceList', () => {
     );
     expect(screen.getByText(/31 500 km/)).toBeInTheDocument();
     expect(screen.getByText(/89,90/)).toBeInTheDocument();
+  });
+
+  it('surfaces the invoice only on the record that has one', () => {
+    const invoice: Attachment = {
+      id: 'attachment-1',
+      uri: 'uri-1',
+      kind: 'invoice',
+      fileName: 'facture-garage.pdf',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    const records = [
+      record({ id: 'a', title: 'Vidange', attachments: [invoice] }),
+      record({ id: 'b', title: 'Plaquettes' }),
+    ];
+
+    renderWithProviders(
+      <MaintenanceList vehicleId="vehicle-1" records={records} onDelete={vi.fn()} />,
+    );
+
+    const items = screen.getAllByRole('listitem');
+    expect(items.find((item) => item.textContent?.includes('Vidange'))).toHaveTextContent(
+      /Facture/,
+    );
+    expect(items.find((item) => item.textContent?.includes('Plaquettes'))).not.toHaveTextContent(
+      /Facture/,
+    );
   });
 });

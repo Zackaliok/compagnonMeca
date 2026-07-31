@@ -57,6 +57,34 @@ describe('createBackup', () => {
     expect(backup.photos[photo.uri]).toEqual({ mimeType: 'image/png', base64: 'AAAA' });
   });
 
+  it('leaves invoices out entirely — reference and bytes alike', async () => {
+    const sources = makeSources();
+    const vehicle = await sources.vehicleRepository.create(sampleVehicle);
+    const photo = await sources.attachmentStorage.saveData(
+      { mimeType: 'image/png', base64: 'AAAA' },
+      'photo',
+    );
+    const invoice = await sources.attachmentStorage.saveData(
+      { mimeType: 'application/pdf', base64: 'JVBER' },
+      'invoice',
+    );
+    await sources.maintenanceRecordRepository.create({
+      vehicleId: vehicle.id,
+      date: '2026-05-10',
+      mileageAtService: 31000,
+      title: 'Vidange',
+      attachments: [photo, invoice],
+    });
+
+    const backup = await createBackup(sources);
+
+    // A reference without its bytes would restore as an invoice link that
+    // opens nothing, so the attachment entry goes too.
+    expect(backup.maintenanceRecords[0]?.attachments).toEqual([photo]);
+    expect(backup.photos).toEqual({ [photo.uri]: { mimeType: 'image/png', base64: 'AAAA' } });
+    expect(serializeBackup(backup)).not.toContain('JVBER');
+  });
+
   it('still exports a vehicle whose photo bytes have gone missing', async () => {
     const sources = makeSources();
     await sources.vehicleRepository.create({ ...sampleVehicle, photoUri: 'dangling-uri' });

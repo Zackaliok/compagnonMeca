@@ -4,7 +4,7 @@ Deux formats, deux usages distincts :
 
 | Format   | Portée          | Sens                 | Usage                                                                 |
 | -------- | --------------- | -------------------- | --------------------------------------------------------------------- |
-| **JSON** | toute la flotte | export **et** import | Sauvegarder / restaurer. Contient tout, photos comprises.             |
+| **JSON** | toute la flotte | export **et** import | Sauvegarder / restaurer. Tout, photos comprises — sauf les factures.  |
 | **CSV**  | **un** véhicule | export uniquement    | Le carnet d'entretien à transmettre. Volontairement non réimportable. |
 
 Le CSV est un aplatissement destiné à la lecture humaine : il perd les identifiants, la structure et les photos. En faire un format d'import donnerait l'illusion d'une sauvegarde tout en perdant des données — d'où le choix de ne proposer que le JSON à la restauration.
@@ -63,6 +63,16 @@ Un `photoUri` ne désigne pas la même chose selon la plateforme (une clé de ta
 À la restauration, chaque photo est donc réécrite dans le stockage **local** via `AttachmentStorage`, qui rend un nouvel `uri`, et toutes les références sont réécrites en conséquence. C'est le rôle de la table de correspondance dans `restore-backup.ts`.
 
 Conséquence assumée : le fichier pèse le poids des photos (quelques Mo).
+
+### Et les factures ?
+
+Les factures PDF jointes aux entretiens **ne sont dans aucun des deux formats**, pour l'instant.
+
+Elles ne sont pas des photos : ce sont des fichiers arbitraires, et les inliner en base64 comme les photos ferait grossir sans limite un fichier qu'on demande à l'utilisateur de conserver précieusement.
+
+Conséquence assumée, et c'est le point à connaître : **une restauration efface les factures**, puisque le fichier n'en contient aucune et qu'une restauration remplace tout. Les deux apps le disent, dans le formulaire d'entretien comme dans l'écran de restauration.
+
+L'export laisse tomber la référence en même temps que les octets (`withoutInvoices` dans `create-backup.ts`). Garder l'entrée `Attachment` sans son contenu restaurerait des fiches pointant vers des fichiers absents — un lien « Facture » qui n'ouvre rien est pire qu'une absence assumée.
 
 ### Restauration = remplacement complet
 

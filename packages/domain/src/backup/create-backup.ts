@@ -1,3 +1,4 @@
+import type { MaintenanceRecord } from '../entities/maintenance-record';
 import type { AttachmentData, AttachmentStorage } from '../repositories/attachment-storage';
 import type { MaintenanceRecordRepository } from '../repositories/maintenance-record-repository';
 import type { VehicleRepository } from '../repositories/vehicle-repository';
@@ -13,6 +14,8 @@ export interface BackupSources {
 /**
  * Builds a self-contained snapshot of everything the user owns, photo
  * bytes included, so restoring on a fresh device loses nothing.
+ *
+ * Invoices are the exception — see `withoutInvoices` below.
  */
 export async function createBackup({
   vehicleRepository,
@@ -23,7 +26,7 @@ export async function createBackup({
   const recordsPerVehicle = await Promise.all(
     vehicles.map((vehicle) => maintenanceRecordRepository.listByVehicle(vehicle.id)),
   );
-  const maintenanceRecords = recordsPerVehicle.flat();
+  const maintenanceRecords = recordsPerVehicle.flat().map(withoutInvoices);
 
   const referencedUris = new Set(
     [
@@ -47,6 +50,23 @@ export async function createBackup({
     vehicles,
     maintenanceRecords,
     photos,
+  };
+}
+
+/**
+ * Invoices stay out of the backup for now: they're arbitrary PDFs, and
+ * base64-inlining them the way photos are done would grow a file the user
+ * is told to keep somewhere safe by an unbounded amount.
+ *
+ * The reference is dropped along with the bytes, on purpose. Keeping the
+ * attachment entry without its content would restore records pointing at
+ * files that don't exist — an invoice link that opens nothing is worse
+ * than an honest absence.
+ */
+function withoutInvoices(record: MaintenanceRecord): MaintenanceRecord {
+  return {
+    ...record,
+    attachments: record.attachments.filter((attachment) => attachment.kind !== 'invoice'),
   };
 }
 

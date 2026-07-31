@@ -123,7 +123,8 @@ export default function BackupPage() {
         <h2 className="text-lg font-semibold">Restaurer</h2>
         <p className="text-neutral-600">
           Charger une sauvegarde JSON <strong>remplace intégralement</strong> les données
-          actuellement dans l&apos;application. Une confirmation vous sera demandée.
+          actuellement dans l&apos;application. Une confirmation vous sera demandée. Les factures
+          PDF ne sont pas dans le fichier de sauvegarde : une restauration les efface.
         </p>
         <input
           ref={fileInputRef}

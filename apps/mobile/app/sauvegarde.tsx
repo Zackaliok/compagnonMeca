@@ -119,7 +119,8 @@ export default function BackupScreen() {
         <Text className="text-lg font-semibold text-neutral-900">Restaurer</Text>
         <Text className="text-neutral-600">
           Charger une sauvegarde JSON remplace intégralement les données actuellement dans
-          l&apos;application. Une confirmation vous sera demandée.
+          l&apos;application. Une confirmation vous sera demandée. Les factures PDF ne sont pas dans
+          le fichier de sauvegarde : une restauration les efface.
         </Text>
         <Pressable
           onPress={handleImport}

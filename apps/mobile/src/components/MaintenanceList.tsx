@@ -1,7 +1,9 @@
-import type { MaintenanceRecord } from '@compagnon-meca/domain';
-import { formatCost, formatMileage, sortByDateDesc } from '@compagnon-meca/domain';
+import type { Attachment, MaintenanceRecord } from '@compagnon-meca/domain';
+import { formatCost, formatMileage, getInvoice, sortByDateDesc } from '@compagnon-meca/domain';
 import { Link } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
+
+import { openInvoice } from '../lib/open-invoice';
 
 export function MaintenanceList({
   vehicleId,
@@ -32,6 +34,7 @@ export function MaintenanceList({
             {record.description && (
               <Text className="text-sm text-neutral-600">{record.description}</Text>
             )}
+            <InvoiceButton invoice={getInvoice(record)} />
           </View>
           <View className="flex-row gap-3">
             <Link href={`/vehicles/${vehicleId}/maintenance/${record.id}/edit`} asChild>
@@ -46,5 +49,27 @@ export function MaintenanceList({
         </View>
       ))}
     </View>
+  );
+}
+
+function InvoiceButton({ invoice }: { invoice: Attachment | undefined }) {
+  if (!invoice) return null;
+  const { uri, fileName } = invoice;
+
+  async function handlePress() {
+    try {
+      await openInvoice(uri, fileName);
+    } catch (cause) {
+      Alert.alert(
+        'Facture',
+        cause instanceof Error ? cause.message : "La facture n'a pas pu être ouverte.",
+      );
+    }
+  }
+
+  return (
+    <Pressable onPress={handlePress} className="self-start pt-0.5">
+      <Text className="text-sm text-primary-600">📄 Facture</Text>
+    </Pressable>
   );
 }

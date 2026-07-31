@@ -59,4 +59,4 @@ Un hook pre-commit (Husky + lint-staged) relance automatiquement ESLint/Prettier
 
 ## Statut
 
-v1 : gestion de la flotte (ajout/édition de véhicules, avec photo), historique mécanique (journal d'entretiens) et sauvegarde/export (JSON restaurable pour toute la flotte, CSV par véhicule à donner à un acheteur ou à un garage), disponibles sur web et mobile. Pas encore de rappels d'entretien automatiques ni de tableau de bord santé — voir [docs/adr/](docs/adr/) pour les décisions d'architecture déjà prises et ce qui a été volontairement laissé de côté pour plus tard.
+v1 : gestion de la flotte (ajout/édition de véhicules, avec photo), historique mécanique (journal d'entretiens, avec une facture PDF par entretien) et sauvegarde/export (JSON restaurable pour toute la flotte, CSV par véhicule à donner à un acheteur ou à un garage), disponibles sur web et mobile. Pas encore de rappels d'entretien automatiques ni de tableau de bord santé — voir [docs/adr/](docs/adr/) pour les décisions d'architecture déjà prises et ce qui a été volontairement laissé de côté pour plus tard.
