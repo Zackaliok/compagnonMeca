@@ -36,9 +36,15 @@ const light = {
   'accent-soft': colors.primary[50],
   /** Text and icons drawn on top of an `accent` fill. */
   'on-accent': colors.neutral[0],
-  /** Destructive actions and error messages. */
+  /** Destructive actions, error messages, and an entretien en retard. */
   danger: colors.danger[600],
-  /** Confirmation messages. */
+  /** Tinted background behind something late. */
+  'danger-soft': colors.danger[50],
+  /** An entretien coming up, and anything else needing an eye kept on it. */
+  warning: colors.warning[600],
+  /** Tinted background behind a warning. */
+  'warning-soft': colors.warning[50],
+  /** Confirmation messages, and an entretien à jour. */
   success: colors.success[600],
   /** Tinted background behind a confirmation. */
   'success-soft': colors.success[50],
@@ -67,6 +73,9 @@ const dark: Record<SemanticColorName, string> = {
   'accent-soft': colors.primary[900],
   'on-accent': colors.neutral[950],
   danger: colors.danger[400],
+  'danger-soft': colors.danger[950],
+  warning: colors.warning[400],
+  'warning-soft': colors.warning[950],
   success: colors.success[400],
   'success-soft': colors.success[950],
 };

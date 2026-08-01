@@ -3,6 +3,7 @@ import { deleteAttachmentBytes } from '@compagnon-meca/domain';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useRepositories } from '@/data/repository-context';
+import { useMaintenancePlanner } from '@/hooks/useMaintenancePlanning';
 
 const vehiclesKey = ['vehicles'] as const;
 const vehicleKey = (id: string) => ['vehicles', id] as const;
@@ -19,18 +20,34 @@ export function useVehicle(id: string) {
 
 export function useCreateVehicle() {
   const { vehicleRepository } = useRepositories();
+  const runPlanning = useMaintenancePlanner();
   const queryClient = useQueryClient();
+
   return useMutation({
-    mutationFn: (input: NewVehicleInput) => vehicleRepository.create(input),
+    mutationFn: async (input: NewVehicleInput) => {
+      const vehicle = await vehicleRepository.create(input);
+      // So a new vehicle lands on the tableau de bord with its entretiens
+      // à venir already worked out, instead of looking suspiciously
+      // perfect until the next launch.
+      await runPlanning();
+      return vehicle;
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: vehiclesKey }),
   });
 }
 
 export function useUpdateVehicle(id: string) {
   const { vehicleRepository } = useRepositories();
+  const runPlanning = useMaintenancePlanner();
   const queryClient = useQueryClient();
+
   return useMutation({
-    mutationFn: (input: UpdateVehicleInput) => vehicleRepository.update(id, input),
+    mutationFn: async (input: UpdateVehicleInput) => {
+      const vehicle = await vehicleRepository.update(id, input);
+      // A corrected odometer changes when every km-based jalon falls due.
+      await runPlanning();
+      return vehicle;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: vehiclesKey });
       queryClient.invalidateQueries({ queryKey: vehicleKey(id) });
@@ -39,8 +56,14 @@ export function useUpdateVehicle(id: string) {
 }
 
 export function useDeleteVehicle() {
-  const { vehicleRepository, maintenanceRecordRepository, attachmentStorage } = useRepositories();
+  const {
+    vehicleRepository,
+    maintenanceRecordRepository,
+    maintenanceReminderRepository,
+    attachmentStorage,
+  } = useRepositories();
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: async (id: string) => {
       // Read the references before the rows holding them are gone.
@@ -48,6 +71,7 @@ export function useDeleteVehicle() {
       const records = await maintenanceRecordRepository.listByVehicle(id);
 
       await maintenanceRecordRepository.deleteByVehicle(id);
+      await maintenanceReminderRepository.deleteByVehicle(id);
       await vehicleRepository.delete(id);
 
       await deleteAttachmentBytes(attachmentStorage, [
@@ -55,6 +79,8 @@ export function useDeleteVehicle() {
         ...records.flatMap((record) => record.attachments.map((attachment) => attachment.uri)),
       ]);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: vehiclesKey }),
+    // A vehicle disappearing takes its history and its entretiens à venir
+    // with it, which is more than the fleet list.
+    onSuccess: () => queryClient.invalidateQueries(),
   });
 }

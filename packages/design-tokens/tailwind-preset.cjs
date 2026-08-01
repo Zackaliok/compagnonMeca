@@ -38,8 +38,8 @@ const colors = {
     950: '#020617',
   },
   success: { 50: '#f0fdf4', 400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 950: '#052e16' },
-  warning: { 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706' },
-  danger: { 400: '#f87171', 500: '#ef4444', 600: '#dc2626' },
+  warning: { 50: '#fffbeb', 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', 950: '#451a03' },
+  danger: { 50: '#fef2f2', 400: '#f87171', 500: '#ef4444', 600: '#dc2626', 950: '#450a0a' },
 };
 
 const semanticColors = {
@@ -58,6 +58,9 @@ const semanticColors = {
     'accent-soft': colors.primary[50],
     'on-accent': colors.neutral[0],
     danger: colors.danger[600],
+    'danger-soft': colors.danger[50],
+    warning: colors.warning[600],
+    'warning-soft': colors.warning[50],
     success: colors.success[600],
     'success-soft': colors.success[50],
   },
@@ -76,6 +79,9 @@ const semanticColors = {
     'accent-soft': colors.primary[900],
     'on-accent': colors.neutral[950],
     danger: colors.danger[400],
+    'danger-soft': colors.danger[950],
+    warning: colors.warning[400],
+    'warning-soft': colors.warning[950],
     success: colors.success[400],
     'success-soft': colors.success[950],
   },

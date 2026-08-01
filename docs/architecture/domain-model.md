@@ -5,6 +5,8 @@ Défini dans `packages/domain/src/entities/` (types) et `packages/domain/src/sch
 ```mermaid
 erDiagram
     Vehicle ||--o{ MaintenanceRecord : "a un historique de"
+    Vehicle ||--o{ MaintenanceReminder : "a des entretiens à venir"
+    MaintenanceReminder }o--o| MaintenanceRecord : "projeté depuis / validé par"
     MaintenanceRecord ||--o{ Attachment : "peut avoir des"
     Vehicle ||--o| Attachment : "peut avoir une photo"
 
@@ -35,6 +37,25 @@ erDiagram
         string updatedAt
     }
 
+    MaintenanceReminder {
+        string id PK "uuid (nanoid)"
+        string vehicleId FK
+        string kind "scheduled (date choisie) | milestone (jalon projeté)"
+        string status "pending | done | dismissed"
+        string title
+        string description "optionnel : pourquoi cette date"
+        string dueDate "AAAA-MM-JJ, exacte ou approximative"
+        number dueMileage "optionnel"
+        string ruleKey "jalon uniquement : la règle du catalogue"
+        string anchorRecordId FK "jalon : le record d'où il est projeté"
+        int postponedCount "semaines de glissement = rappels envoyés"
+        string lastRemindedAt "optionnel"
+        string completedAt "optionnel"
+        string completedRecordId FK "optionnel"
+        string createdAt
+        string updatedAt
+    }
+
     Attachment {
         string id PK "uuid (nanoid)"
         string uri "référence opaque : Blob (web) ou fichier (mobile)"
@@ -52,3 +73,6 @@ erDiagram
 - **Une facture au maximum par entretien** : `attachments` est un tableau, mais la règle « au plus un `kind: 'invoice'` » est portée par le domaine (`packages/domain/src/attachments/invoice.ts`) et non par le type. Le garage remet un document par intervention ; laisser l'utilisateur en empiler trois ne ferait que créer la question « laquelle est la bonne ? ». Joindre une facture remplace la précédente, et les octets remplacés sont supprimés à l'enregistrement de la fiche — pas au moment du choix du fichier, sinon abandonner le formulaire casserait le lien de la facture déjà en place.
 - **Les factures ne sortent pas de l'appareil** : ni dans la sauvegarde JSON, ni dans le carnet CSV — voir [backup-and-export.md](backup-and-export.md#et-les-factures-).
 - **`registration` (immatriculation) est optionnel** : les vélos et autres véhicules non motorisés n'en ont pas.
+- **`MaintenanceReminder` porte deux comportements sous un seul type** : une date choisie par l'utilisateur ne bouge jamais, un jalon projeté glisse d'une semaine à chaque rappel non validé. `kind` est ce qui les sépare, et le reste des champs (`ruleKey`, `anchorRecordId`, `postponedCount`) n'a de sens que pour le second. Voir [ADR 0007](../adr/0007-maintenance-milestones-vs-planned-entretiens.md) et [maintenance-planning.md](maintenance-planning.md).
+- **`anchorRecordId` n'est pas une clé étrangère contrainte** : c'est un témoin. Le moteur compare l'ancre stockée à celle que le calcul produit aujourd'hui ; si elles diffèrent, l'entretien a été fait depuis et le jalon a fini son travail. Un record supprimé fait donc simplement repartir la projection, sans laisser de référence pendante à nettoyer.
+- **Un jalon validé n'est pas conservé** : c'est le `MaintenanceRecord` créé qui devient l'historique, et garder les deux ferait compter deux fois le même entretien dans le calendrier.

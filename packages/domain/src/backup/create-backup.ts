@@ -1,6 +1,7 @@
 import type { MaintenanceRecord } from '../entities/maintenance-record';
 import type { AttachmentData, AttachmentStorage } from '../repositories/attachment-storage';
 import type { MaintenanceRecordRepository } from '../repositories/maintenance-record-repository';
+import type { MaintenanceReminderRepository } from '../repositories/maintenance-reminder-repository';
 import type { VehicleRepository } from '../repositories/vehicle-repository';
 
 import { BACKUP_FORMAT, BACKUP_VERSION, type Backup } from './backup-schema';
@@ -8,6 +9,7 @@ import { BACKUP_FORMAT, BACKUP_VERSION, type Backup } from './backup-schema';
 export interface BackupSources {
   vehicleRepository: VehicleRepository;
   maintenanceRecordRepository: MaintenanceRecordRepository;
+  maintenanceReminderRepository: MaintenanceReminderRepository;
   attachmentStorage: AttachmentStorage;
 }
 
@@ -20,6 +22,7 @@ export interface BackupSources {
 export async function createBackup({
   vehicleRepository,
   maintenanceRecordRepository,
+  maintenanceReminderRepository,
   attachmentStorage,
 }: BackupSources): Promise<Backup> {
   const vehicles = await vehicleRepository.list();
@@ -27,6 +30,7 @@ export async function createBackup({
     vehicles.map((vehicle) => maintenanceRecordRepository.listByVehicle(vehicle.id)),
   );
   const maintenanceRecords = recordsPerVehicle.flat().map(withoutInvoices);
+  const maintenanceReminders = await maintenanceReminderRepository.listAll();
 
   const referencedUris = new Set(
     [
@@ -49,6 +53,7 @@ export async function createBackup({
     exportedAt: new Date().toISOString(),
     vehicles,
     maintenanceRecords,
+    maintenanceReminders,
     photos,
   };
 }

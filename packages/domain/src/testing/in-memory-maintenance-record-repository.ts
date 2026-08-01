@@ -9,6 +9,10 @@ import type { MaintenanceRecordRepository } from '../repositories/maintenance-re
 export class InMemoryMaintenanceRecordRepository implements MaintenanceRecordRepository {
   private readonly records = new Map<string, MaintenanceRecord>();
 
+  async listAll(): Promise<MaintenanceRecord[]> {
+    return [...this.records.values()];
+  }
+
   async listByVehicle(vehicleId: string): Promise<MaintenanceRecord[]> {
     return [...this.records.values()].filter((record) => record.vehicleId === vehicleId);
   }

@@ -1,6 +1,8 @@
 import type { NewMaintenanceRecordInput } from '../entities/maintenance-record';
+import type { NewMaintenanceReminderInput } from '../entities/maintenance-reminder';
 import type { NewVehicleInput } from '../entities/vehicle';
 import type { MaintenanceRecordRepository } from '../repositories/maintenance-record-repository';
+import type { MaintenanceReminderRepository } from '../repositories/maintenance-reminder-repository';
 import type { VehicleRepository } from '../repositories/vehicle-repository';
 
 import type { ContractTestApi } from './contract-test-api';
@@ -123,7 +125,7 @@ export function runMaintenanceRecordRepositoryContractTests(
       expect(created.title).toBe('Vidange');
     });
 
-    it('lists records scoped to a vehicle', async () => {
+    it('lists records scoped to a vehicle, and the whole fleet at once', async () => {
       const repo = makeRepository();
       await repo.create(sampleMaintenanceRecord);
       await repo.create({
@@ -135,6 +137,7 @@ export function runMaintenanceRecordRepositoryContractTests(
       const forVehicle1 = await repo.listByVehicle('vehicle-1');
       expect(forVehicle1.length).toBe(1);
       expect(forVehicle1[0]?.title).toBe('Vidange');
+      expect((await repo.listAll()).length).toBe(2);
     });
 
     it('updates a record', async () => {
@@ -198,6 +201,128 @@ export function runMaintenanceRecordRepositoryContractTests(
 
       await repo.replaceAll([restored]);
       expect((await repo.getById('restored-record-2'))?.attachments).toEqual(restored.attachments);
+    });
+  });
+}
+
+const sampleReminder: NewMaintenanceReminderInput = {
+  vehicleId: 'vehicle-1',
+  kind: 'milestone',
+  status: 'pending',
+  title: 'Vidange',
+  dueDate: '2026-09-01',
+  dueMileage: 38000,
+  ruleKey: 'oil-change',
+  postponedCount: 0,
+};
+
+export function runMaintenanceReminderRepositoryContractTests(
+  makeRepository: () => MaintenanceReminderRepository,
+  { describe, it, expect }: ContractTestApi,
+): void {
+  describe('MaintenanceReminderRepository contract', () => {
+    it('creates a reminder and assigns id/timestamps', async () => {
+      const repo = makeRepository();
+      const created = await repo.create(sampleReminder);
+
+      expect(created.id).toBeTruthy();
+      expect(created.createdAt).toBeTruthy();
+      expect(created.kind).toBe('milestone');
+      expect(created.dueMileage).toBe(38000);
+    });
+
+    it('leaves the optional fields absent rather than null', async () => {
+      const repo = makeRepository();
+      const created = await repo.create({
+        vehicleId: 'vehicle-1',
+        kind: 'scheduled',
+        status: 'pending',
+        title: 'Contrôle technique',
+        dueDate: '2026-11-20',
+        postponedCount: 0,
+      });
+
+      const found = await repo.getById(created.id);
+      expect(found?.dueMileage).toBe(undefined);
+      expect(found?.ruleKey).toBe(undefined);
+      expect(found?.anchorRecordId).toBe(undefined);
+      expect(found?.completedRecordId).toBe(undefined);
+    });
+
+    it('lists every reminder of the fleet, and per vehicle', async () => {
+      const repo = makeRepository();
+      await repo.create(sampleReminder);
+      await repo.create({ ...sampleReminder, vehicleId: 'vehicle-2', title: 'Pneus' });
+
+      expect((await repo.listAll()).length).toBe(2);
+      const forVehicle1 = await repo.listByVehicle('vehicle-1');
+      expect(forVehicle1.length).toBe(1);
+      expect(forVehicle1[0]?.title).toBe('Vidange');
+    });
+
+    it('returns null for an unknown id', async () => {
+      const repo = makeRepository();
+      expect(await repo.getById('does-not-exist')).toBe(null);
+    });
+
+    it('updates a reminder, as the weekly roll-over does', async () => {
+      const repo = makeRepository();
+      const created = await repo.create(sampleReminder);
+
+      const updated = await repo.update(created.id, {
+        ...created,
+        dueDate: '2026-09-08',
+        postponedCount: 1,
+        lastRemindedAt: '2026-09-02T08:00:00.000Z',
+      });
+
+      expect(updated.dueDate).toBe('2026-09-08');
+      expect(updated.postponedCount).toBe(1);
+      expect(updated.createdAt).toBe(created.createdAt);
+    });
+
+    it('deletes a reminder', async () => {
+      const repo = makeRepository();
+      const created = await repo.create(sampleReminder);
+
+      await repo.delete(created.id);
+      expect(await repo.getById(created.id)).toBe(null);
+    });
+
+    it('cascade-deletes all reminders for a vehicle', async () => {
+      const repo = makeRepository();
+      await repo.create(sampleReminder);
+      await repo.create({ ...sampleReminder, title: 'Plaquettes' });
+      await repo.create({ ...sampleReminder, vehicleId: 'vehicle-2' });
+
+      await repo.deleteByVehicle('vehicle-1');
+      expect(await repo.listByVehicle('vehicle-1')).toEqual([]);
+      expect((await repo.listAll()).length).toBe(1);
+    });
+
+    it('replaceAll drops existing reminders and preserves the given ids/timestamps', async () => {
+      const repo = makeRepository();
+      await repo.create(sampleReminder);
+
+      const restored = {
+        ...sampleReminder,
+        id: 'restored-reminder-1',
+        createdAt: '2020-01-01T00:00:00.000Z',
+        updatedAt: '2021-02-03T00:00:00.000Z',
+      };
+      await repo.replaceAll([restored]);
+
+      const all = await repo.listAll();
+      expect(all.length).toBe(1);
+      expect(all[0]).toMatchObject(restored);
+    });
+
+    it('replaceAll with an empty list clears everything', async () => {
+      const repo = makeRepository();
+      await repo.create(sampleReminder);
+
+      await repo.replaceAll([]);
+      expect(await repo.listAll()).toEqual([]);
     });
   });
 }

@@ -1,4 +1,4 @@
-import { sqliteTable, text, real, integer } from 'drizzle-orm/sqlite-core';
+import { index, sqliteTable, text, real, integer } from 'drizzle-orm/sqlite-core';
 import type { Attachment } from '@compagnon-meca/domain';
 
 /**
@@ -37,3 +37,36 @@ export const maintenanceRecords = sqliteTable('maintenance_records', {
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 });
+
+/**
+ * Entretiens à venir: the ones the user planned on a date, and the jalons
+ * the planning engine projects. `vehicle_id` and `due_date` are indexed
+ * because every screen reads them either per vehicle or in date order.
+ */
+export const maintenanceReminders = sqliteTable(
+  'maintenance_reminders',
+  {
+    id: text('id').primaryKey(),
+    vehicleId: text('vehicle_id').notNull(),
+    kind: text('kind').notNull(),
+    status: text('status').notNull(),
+    title: text('title').notNull(),
+    description: text('description'),
+    dueDate: text('due_date').notNull(),
+    dueMileage: real('due_mileage'),
+    ruleKey: text('rule_key'),
+    anchorRecordId: text('anchor_record_id'),
+    postponedCount: integer('postponed_count').notNull(),
+    lastRemindedAt: text('last_reminded_at'),
+    completedAt: text('completed_at'),
+    completedRecordId: text('completed_record_id'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  // Drizzle 0.36 takes the extra config as an object, not the array form
+  // the newer docs show.
+  (table) => ({
+    vehicleIdIdx: index('maintenance_reminders_vehicle_id_idx').on(table.vehicleId),
+    dueDateIdx: index('maintenance_reminders_due_date_idx').on(table.dueDate),
+  }),
+);

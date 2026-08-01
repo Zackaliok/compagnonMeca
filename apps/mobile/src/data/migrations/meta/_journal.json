@@ -8,6 +8,13 @@
       "when": 1785265947491,
       "tag": "0000_fast_shockwave",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1785588984342,
+      "tag": "0001_large_pepper_potts",
+      "breakpoints": true
     }
   ]
 }

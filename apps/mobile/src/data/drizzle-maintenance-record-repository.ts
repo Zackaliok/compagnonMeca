@@ -51,6 +51,11 @@ function inputToRow(
 export class DrizzleMaintenanceRecordRepository implements MaintenanceRecordRepository {
   constructor(private readonly db: SqliteDatabase) {}
 
+  async listAll(): Promise<MaintenanceRecord[]> {
+    const rows = await this.db.select().from(maintenanceRecords);
+    return rows.map(rowToRecord);
+  }
+
   async listByVehicle(vehicleId: string): Promise<MaintenanceRecord[]> {
     const rows = await this.db
       .select()

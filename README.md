@@ -1,6 +1,6 @@
 # compagnonMeca
 
-Application de gestion de flotte de véhicules (voiture, moto, vélo...) et de leur historique mécanique : fiche véhicule, journal d'entretiens passés, et bientôt rappels d'entretien et tableau de bord santé.
+Application de gestion de flotte de véhicules (voiture, moto, vélo...) et de leur historique mécanique : fiche véhicule, journal d'entretiens passés, calendrier des entretiens à venir avec rappels automatiques, et tableau de bord santé.
 
 ## Structure du monorepo
 
@@ -25,6 +25,7 @@ Les deux applications sont indépendantes (pas de code UI partagé) mais consomm
 - [docs/adr/](docs/adr/) — décisions d'architecture (pourquoi ce choix, pas juste quoi)
 - [docs/architecture/data-layer.md](docs/architecture/data-layer.md) — couche de données et couture vers un futur backend, avec diagrammes
 - [docs/architecture/domain-model.md](docs/architecture/domain-model.md) — modèle de données (entités, relations)
+- [docs/architecture/maintenance-planning.md](docs/architecture/maintenance-planning.md) — rappels automatiques, jalons glissants et score santé, avec diagrammes
 - [docs/architecture/backup-and-export.md](docs/architecture/backup-and-export.md) — sauvegarde JSON, restauration et carnet d'entretien CSV par véhicule
 - READMEs par package : [packages/domain](packages/domain/README.md), [packages/design-tokens](packages/design-tokens/README.md), [apps/web](apps/web/README.md), [apps/mobile](apps/mobile/README.md)
 
@@ -59,4 +60,13 @@ Un hook pre-commit (Husky + lint-staged) relance automatiquement ESLint/Prettier
 
 ## Statut
 
-v1 : gestion de la flotte (ajout/édition de véhicules, avec photo), historique mécanique (journal d'entretiens, avec une facture PDF par entretien), sauvegarde/export (JSON restaurable pour toute la flotte, CSV par véhicule à donner à un acheteur ou à un garage) et thème clair/sombre (suit l'appareil, ou forcé depuis l'écran Réglages), disponibles sur web et mobile. Pas encore de rappels d'entretien automatiques ni de tableau de bord santé — voir [docs/adr/](docs/adr/) pour les décisions d'architecture déjà prises et ce qui a été volontairement laissé de côté pour plus tard.
+**v1** : gestion de la flotte (ajout/édition de véhicules, avec photo), historique mécanique (journal d'entretiens, avec une facture PDF par entretien), sauvegarde/export (JSON restaurable pour toute la flotte, CSV par véhicule à donner à un acheteur ou à un garage) et thème clair/sombre (suit l'appareil, ou forcé depuis l'écran Réglages).
+
+**v2** : rappels d'entretien automatiques et tableau de bord santé.
+
+- **Calendrier** par véhicule ou pour toute la flotte : ce qu'il reste à faire d'un côté, les entretiens passés de l'autre.
+- **Deux natures d'entretien à venir.** Un entretien que vous planifiez tombe à la date exacte que vous choisissez et n'en bouge jamais. Un jalon suggéré par l'application est une estimation, déduite des intervalles du type de véhicule et de votre historique : tant qu'il n'est pas validé, il glisse à la semaine suivante et vous le rappelle une fois par semaine.
+- **Résumé au lancement** : une fois par jour au plus, et seulement s'il y a quelque chose à dire, une fenêtre récapitule ce qui attend chaque véhicule.
+- **Score santé** par véhicule et pour la flotte — non pas « est-ce un bon véhicule ? » mais « est-ce que quelque chose attend ? ».
+
+Pas de notification hors application (ni push mobile, ni notification navigateur) : les rappels sont dans l'application. Voir [ADR 0007](docs/adr/0007-maintenance-milestones-vs-planned-entretiens.md) pour ce choix et le reste des décisions de la v2, et [docs/adr/](docs/adr/) pour ce qui a été volontairement laissé de côté pour plus tard.

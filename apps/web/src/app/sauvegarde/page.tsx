@@ -6,9 +6,9 @@ import {
   vehicleDisplayName,
   type RestoreSummary,
 } from '@compagnon-meca/domain';
-import Link from 'next/link';
 import { useRef, useState } from 'react';
 
+import { AppNav } from '@/components/AppNav';
 import { ExportVehicleCsvButton } from '@/components/ExportVehicleCsvButton';
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 import { useExportBackupJson, useImportBackupJson } from '@/hooks/useBackup';
@@ -57,11 +57,9 @@ export default function BackupPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 p-6">
-      <div className="flex flex-col gap-1">
-        <Link href="/vehicles" className="text-sm text-accent hover:underline">
-          ← Ma flotte
-        </Link>
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Réglages</h1>
+        <AppNav />
       </div>
 
       <section className="flex flex-col gap-3">
@@ -76,9 +74,9 @@ export default function BackupPage() {
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Sauvegarder</h2>
         <p className="text-foreground-muted">
-          Le fichier de sauvegarde contient tous vos véhicules, leur historique d&apos;entretien et
-          leurs photos. Conservez-le en lieu sûr : c&apos;est votre seule copie, l&apos;application
-          ne stocke rien en ligne.
+          Le fichier de sauvegarde contient tous vos véhicules, leur historique d&apos;entretien,
+          leurs entretiens à venir et leurs photos. Conservez-le en lieu sûr : c&apos;est votre
+          seule copie, l&apos;application ne stocke rien en ligne.
         </p>
         <button
           type="button"
@@ -156,8 +154,9 @@ export default function BackupPage() {
           <div className="rounded-md border border-success bg-success-soft p-3 text-sm">
             <p>
               Sauvegarde restaurée : {restored.vehicles} véhicule
-              {restored.vehicles > 1 ? 's' : ''} et {restored.maintenanceRecords} entretien
-              {restored.maintenanceRecords > 1 ? 's' : ''}.
+              {restored.vehicles > 1 ? 's' : ''}, {restored.maintenanceRecords} entretien
+              {restored.maintenanceRecords > 1 ? 's' : ''} et {restored.maintenanceReminders}{' '}
+              entretien{restored.maintenanceReminders > 1 ? 's' : ''} à venir.
             </p>
             {restored.photosSkipped > 0 && (
               <p className="mt-1 text-foreground-muted">

@@ -4,14 +4,17 @@ Logique métier partagée entre `apps/web` et `apps/mobile` : entités, schémas
 
 ```
 src/
-├── entities/       Types (Vehicle, MaintenanceRecord, Attachment, VehicleType)
+├── entities/       Types (Vehicle, MaintenanceRecord, MaintenanceReminder, Attachment, VehicleType)
 ├── schemas/         Schémas zod — source de vérité, les types de entities/ sont dérivés via z.infer
-├── repositories/     Interfaces (VehicleRepository, MaintenanceRecordRepository, AttachmentStorage)
-├── logic/            Fonctions pures (génération d'id, formatage, agrégats sur l'historique)
-└── testing/           Fakes en mémoire + suite de tests "contract" (voir plus bas)
+├── repositories/     Interfaces (VehicleRepository, MaintenanceRecordRepository, MaintenanceReminderRepository, AttachmentStorage)
+├── logic/            Fonctions pures (génération d'id, dates, formatage, agrégats sur l'historique)
+├── maintenance/       Moteur de planification : catalogue d'intervalles, projections, glissement hebdomadaire, calendrier, score santé
+├── backup/            Sauvegarde JSON versionnée et carnet CSV
+├── attachments/        Règles sur les pièces jointes (une facture au plus, nettoyage des octets orphelins)
+└── testing/            Fakes en mémoire + suite de tests "contract" (voir plus bas)
 ```
 
-Voir [docs/architecture/domain-model.md](../../docs/architecture/domain-model.md) pour le schéma des entités et [docs/architecture/data-layer.md](../../docs/architecture/data-layer.md) pour comment les interfaces de repository sont consommées.
+Voir [docs/architecture/domain-model.md](../../docs/architecture/domain-model.md) pour le schéma des entités, [docs/architecture/maintenance-planning.md](../../docs/architecture/maintenance-planning.md) pour le moteur de planification, et [docs/architecture/data-layer.md](../../docs/architecture/data-layer.md) pour comment les interfaces de repository sont consommées.
 
 ## Ajouter une entité
 
