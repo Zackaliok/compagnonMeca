@@ -20,6 +20,7 @@ export default function NewMaintenanceRecordScreen() {
     <MaintenanceRecordForm
       vehicleId={vehicleId}
       initialTitle={intervention}
+      title="Nouvel entretien"
       submitLabel="Ajouter"
       onSubmit={async (input) => {
         const record = await createRecord.mutateAsync(input);

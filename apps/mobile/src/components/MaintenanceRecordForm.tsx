@@ -1,28 +1,43 @@
 import type { MaintenanceRecord, MaintenanceRecordInput } from '@compagnon-meca/domain';
 import { getInvoice, maintenanceRecordInputSchema, withInvoice } from '@compagnon-meca/domain';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { ChipButton } from './ui/Chip';
 import { FormTextField } from './FormTextField';
 import { InvoiceField } from './InvoiceField';
+import { ScreenHeader } from './ui/ScreenHeader';
+import { SectionLabel } from './ui/Surface';
 
 export interface MaintenanceRecordFormProps {
   vehicleId: string;
   defaultValues?: MaintenanceRecord;
   /** Prefills the intervention when the form is opened from a rappel. */
   initialTitle?: string;
+  title: string;
   onSubmit: (input: MaintenanceRecordInput) => Promise<void>;
   submitLabel: string;
 }
+
+/**
+ * The intervention shortcuts from the maquette. They only fill the field —
+ * `title` stays free text, because the real variety of interventions is
+ * too wide to enumerate (see the domain model). Tapping one is a shortcut,
+ * not a choice between six options.
+ */
+const COMMON_TYPES = ['Vidange', 'Freins', 'Pneus', 'Chaîne', 'Révision', 'Filtres'];
 
 export function MaintenanceRecordForm({
   vehicleId,
   defaultValues,
   initialTitle,
+  title,
   onSubmit,
   submitLabel,
 }: MaintenanceRecordFormProps) {
+  const router = useRouter();
   const {
     control,
     handleSubmit,
@@ -40,6 +55,7 @@ export function MaintenanceRecordForm({
   });
 
   const attachments = watch('attachments') ?? [];
+  const currentTitle = watch('title');
 
   return (
     <KeyboardAvoidingView
@@ -48,19 +64,35 @@ export function MaintenanceRecordForm({
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
     >
       <ScrollView
-        className="flex-1 bg-background p-4"
-        contentContainerClassName="gap-4 pb-8"
+        className="flex-1 bg-background"
+        contentContainerClassName="gap-4 px-5 pb-10 pt-1"
         keyboardShouldPersistTaps="handled"
       >
+        <ScreenHeader title={title} onBack={() => router.back()} />
+
+        <View className="gap-2.5">
+          <SectionLabel>Type d&apos;intervention</SectionLabel>
+          <View className="flex-row flex-wrap gap-2">
+            {COMMON_TYPES.map((type) => (
+              <ChipButton
+                key={type}
+                label={type}
+                selected={currentTitle === type}
+                onPress={() => setValue('title', type, { shouldDirty: true })}
+              />
+            ))}
+          </View>
+        </View>
+
         <FormTextField
           control={control}
           name="title"
           label="Intervention"
-          placeholder="Vidange, plaquettes de frein..."
+          placeholder="Vidange + filtre à huile"
           error={errors.title?.message}
         />
 
-        <View className="flex-row gap-4">
+        <View className="flex-row gap-2.5">
           <View className="flex-1">
             <FormTextField
               control={control}
@@ -73,7 +105,7 @@ export function MaintenanceRecordForm({
             <FormTextField
               control={control}
               name="mileageAtService"
-              label="Kilométrage"
+              label="Compteur (km)"
               error={errors.mileageAtService?.message}
               numeric
               placeholder="0"
@@ -93,7 +125,8 @@ export function MaintenanceRecordForm({
         <FormTextField
           control={control}
           name="description"
-          label="Notes (optionnel)"
+          label="Pièces & notes (optionnel)"
+          placeholder="Motul 7100 10W40, filtre HF138…"
           multiline
           numberOfLines={3}
         />
@@ -108,9 +141,9 @@ export function MaintenanceRecordForm({
         <Pressable
           onPress={handleSubmit(onSubmit)}
           disabled={isSubmitting}
-          className="mt-2 items-center rounded-md bg-accent px-4 py-3 disabled:opacity-50"
+          className="mt-1 items-center rounded-xl bg-accent px-4 py-4"
         >
-          <Text className="font-medium text-on-accent">{submitLabel}</Text>
+          <Text className="font-display text-[15px] font-bold text-on-accent">{submitLabel}</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>

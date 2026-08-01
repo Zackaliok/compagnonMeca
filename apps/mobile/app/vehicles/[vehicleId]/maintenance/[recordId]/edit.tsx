@@ -33,6 +33,7 @@ export default function EditMaintenanceRecordScreen() {
     <MaintenanceRecordForm
       vehicleId={vehicleId}
       defaultValues={record}
+      title="Modifier l'entretien"
       submitLabel="Enregistrer"
       onSubmit={async (input) => {
         await updateRecord.mutateAsync(input);

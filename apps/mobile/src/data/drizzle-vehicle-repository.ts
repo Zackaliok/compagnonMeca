@@ -31,6 +31,11 @@ function rowToVehicle(row: VehicleRow): Vehicle {
     currentMileage: row.currentMileage,
     photoUri: row.photoUri ?? undefined,
     notes: row.notes ?? undefined,
+    engine: row.engine ?? undefined,
+    oilGrade: row.oilGrade ?? undefined,
+    insuranceUntil: row.insuranceUntil ?? undefined,
+    // Rows written before the column existed read back as null.
+    disabledRuleKeys: row.disabledRuleKeys ?? [],
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -53,6 +58,10 @@ function inputToRow(
     currentMileage: input.currentMileage,
     photoUri: input.photoUri ?? null,
     notes: input.notes ?? null,
+    engine: input.engine ?? null,
+    oilGrade: input.oilGrade ?? null,
+    insuranceUntil: input.insuranceUntil ?? null,
+    disabledRuleKeys: input.disabledRuleKeys ?? [],
     createdAt,
     updatedAt,
   };

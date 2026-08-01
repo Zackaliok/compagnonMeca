@@ -1,156 +1,148 @@
 import type { Vehicle, VehicleInput } from '@compagnon-meca/domain';
 import { VEHICLE_TYPES, vehicleInputSchema } from '@compagnon-meca/domain';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import {
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
+import { useRouter } from 'expo-router';
+import { useForm, useWatch } from 'react-hook-form';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { useRepositories } from '../data/repository-context';
 import { vehicleTypeLabels } from '../lib/vehicle-type-labels';
 
 import { FormTextField } from './FormTextField';
+import { PhotoField } from './PhotoField';
+import { ChipButton } from './ui/Chip';
+import { ScreenHeader } from './ui/ScreenHeader';
+import { SectionLabel } from './ui/Surface';
 
 export interface VehicleFormProps {
   defaultValues?: Vehicle;
   onSubmit: (input: VehicleInput) => Promise<void>;
   submitLabel: string;
+  title: string;
 }
 
-export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFormProps) {
-  const { attachmentStorage } = useRepositories();
-  const [photoError, setPhotoError] = useState<string | null>(null);
-
+/**
+ * Editing an existing vehicle: one page, everything at once.
+ *
+ * Adding one goes through `VehicleOnboarding` instead — a first vehicle
+ * deserves to be walked through, an edit does not, and the two would fight
+ * over what "step 3" means when the reminders already exist.
+ */
+export function VehicleForm({ defaultValues, onSubmit, submitLabel, title }: VehicleFormProps) {
+  const router = useRouter();
   const {
     control,
     handleSubmit,
     setValue,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<VehicleInput>({
     resolver: zodResolver(vehicleInputSchema),
-    defaultValues: defaultValues ?? { type: 'car' },
+    defaultValues: defaultValues ?? { type: 'car', currentMileage: 0, disabledRuleKeys: [] },
   });
 
-  const photoUri = watch('photoUri');
-
-  async function handlePickPhoto() {
-    setPhotoError(null);
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      setPhotoError('Autorisation refusée pour accéder à vos photos.');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.8,
-    });
-    const asset = result.canceled ? undefined : result.assets[0];
-    if (!asset) return;
-    try {
-      const attachment = await attachmentStorage.save({ uri: asset.uri }, 'photo');
-      setValue('photoUri', attachment.uri, { shouldDirty: true });
-    } catch {
-      setPhotoError("Impossible d'enregistrer la photo. Réessayez.");
-    }
-  }
+  const type = useWatch({ control, name: 'type' });
+  const photoUri = useWatch({ control, name: 'photoUri' });
 
   return (
     <KeyboardAvoidingView
-      className="flex-1"
+      className="flex-1 bg-background"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
     >
       <ScrollView
-        className="flex-1 bg-background p-4"
-        contentContainerClassName="gap-4 pb-8"
+        contentContainerClassName="gap-4 px-5 pb-10 pt-1"
         keyboardShouldPersistTaps="handled"
       >
-        <View className="gap-1">
-          <Text className="text-sm font-medium text-foreground-muted">Type</Text>
-          <Controller
-            control={control}
-            name="type"
-            render={({ field }) => (
-              <View className="flex-row flex-wrap gap-2">
-                {VEHICLE_TYPES.map((type) => {
-                  const selected = field.value === type;
-                  return (
-                    <Pressable
-                      key={type}
-                      onPress={() => field.onChange(type)}
-                      className={`rounded-full border px-3 py-2 ${selected ? 'border-accent bg-accent-soft' : 'border-line-strong'}`}
-                    >
-                      <Text className={selected ? 'text-accent-strong' : 'text-foreground-muted'}>
-                        {vehicleTypeLabels[type]}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
-          />
+        <ScreenHeader title={title} onBack={() => router.back()} />
+
+        <View className="gap-2.5">
+          <SectionLabel>Type</SectionLabel>
+          <View className="flex-row flex-wrap gap-2">
+            {VEHICLE_TYPES.map((option) => (
+              <ChipButton
+                key={option}
+                label={vehicleTypeLabels[option]}
+                selected={type === option}
+                onPress={() => setValue('type', option, { shouldDirty: true })}
+              />
+            ))}
+          </View>
         </View>
 
-        <FormTextField control={control} name="make" label="Marque" error={errors.make?.message} />
-        <FormTextField
-          control={control}
-          name="model"
-          label="Modèle"
-          error={errors.model?.message}
-        />
+        <View className="flex-row gap-2.5">
+          <View className="flex-1">
+            <FormTextField
+              control={control}
+              name="make"
+              label="Marque"
+              error={errors.make?.message}
+            />
+          </View>
+          <View className="flex-1">
+            <FormTextField
+              control={control}
+              name="model"
+              label="Modèle"
+              error={errors.model?.message}
+            />
+          </View>
+        </View>
+
         <FormTextField control={control} name="nickname" label="Surnom (optionnel)" />
 
-        <View className="flex-row gap-4">
+        <View className="flex-row gap-2.5">
           <View className="flex-1">
             <FormTextField
               control={control}
               name="year"
-              label="Année (optionnel)"
-              error={errors.year?.message}
+              label="Année"
               numeric
-              placeholder="2020"
+              error={errors.year?.message}
             />
           </View>
           <View className="flex-1">
             <FormTextField
               control={control}
-              name="registration"
-              label="Immatriculation (optionnel)"
+              name="currentMileage"
+              label="Compteur (km)"
+              numeric
+              error={errors.currentMileage?.message}
             />
           </View>
         </View>
 
+        <View className="flex-row gap-2.5">
+          <View className="flex-1">
+            <FormTextField
+              control={control}
+              name="engine"
+              label="Motorisation (optionnel)"
+              placeholder="645 cm³ · V-twin"
+            />
+          </View>
+          <View className="flex-1">
+            <FormTextField
+              control={control}
+              name="oilGrade"
+              label="Huile (optionnel)"
+              placeholder="10W40"
+            />
+          </View>
+        </View>
+
+        <FormTextField control={control} name="registration" label="Immatriculation (optionnel)" />
+
         <FormTextField
           control={control}
-          name="currentMileage"
-          label="Kilométrage actuel"
-          error={errors.currentMileage?.message}
-          numeric
-          placeholder="0"
+          name="insuranceUntil"
+          label="Assurance jusqu'au (AAAA-MM-JJ, optionnel)"
+          placeholder="2027-04-30"
+          error={errors.insuranceUntil?.message}
         />
 
-        <View className="gap-2">
-          <Text className="text-sm font-medium text-foreground-muted">Photo (optionnel)</Text>
-          {photoUri && <Image source={{ uri: photoUri }} className="h-32 w-32 rounded-md" />}
-          <Pressable
-            onPress={handlePickPhoto}
-            className="self-start rounded-md border border-line-strong px-3 py-2"
-          >
-            <Text className="text-foreground-muted">
-              {photoUri ? 'Changer la photo' : 'Choisir une photo'}
-            </Text>
-          </Pressable>
-          {photoError && <Text className="text-sm text-danger">{photoError}</Text>}
-        </View>
+        <PhotoField
+          photoUri={photoUri}
+          onChange={(uri) => setValue('photoUri', uri, { shouldDirty: true })}
+        />
 
         <FormTextField
           control={control}
@@ -163,9 +155,9 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
         <Pressable
           onPress={handleSubmit(onSubmit)}
           disabled={isSubmitting}
-          className="mt-2 items-center rounded-md bg-accent px-4 py-3 disabled:opacity-50"
+          className="mt-1 items-center rounded-xl bg-accent px-4 py-4"
         >
-          <Text className="font-medium text-on-accent">{submitLabel}</Text>
+          <Text className="font-display text-[15px] font-bold text-on-accent">{submitLabel}</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>

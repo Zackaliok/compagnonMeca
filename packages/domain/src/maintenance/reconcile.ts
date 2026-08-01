@@ -63,17 +63,25 @@ export function planMilestones({
 }: ReconcileOptions): ReminderPlan {
   const plan: ReminderPlan = { toCreate: [], toUpdate: [], toDelete: [] };
 
-  const knownKeys = new Set(rulesForVehicleType(vehicle.type).map((rule) => rule.key));
+  // A rule the user switched off is treated exactly like a rule the
+  // catalogue never had: nothing is projected from it, and anything it
+  // already produced is cleared out below.
+  const disabled = new Set(vehicle.disabledRuleKeys);
+  const activeKeys = new Set(
+    rulesForVehicleType(vehicle.type)
+      .map((rule) => rule.key)
+      .filter((key) => !disabled.has(key)),
+  );
   const milestones = reminders.filter(
     (reminder) => reminder.vehicleId === vehicle.id && reminder.kind === 'milestone',
   );
 
   const stored = new Map<string, MaintenanceReminder>();
   for (const milestone of milestones) {
-    // No rule key, a rule the catalogue dropped, a vehicle whose type was
-    // corrected, or a duplicate left by an interrupted write: nothing
-    // downstream knows what to do with it.
-    if (!milestone.ruleKey || !knownKeys.has(milestone.ruleKey) || stored.has(milestone.ruleKey)) {
+    // No rule key, a rule the catalogue dropped, one the user turned off,
+    // a vehicle whose type was corrected, or a duplicate left by an
+    // interrupted write: nothing downstream knows what to do with it.
+    if (!milestone.ruleKey || !activeKeys.has(milestone.ruleKey) || stored.has(milestone.ruleKey)) {
       plan.toDelete.push(milestone.id);
       continue;
     }
@@ -81,6 +89,8 @@ export function planMilestones({
   }
 
   for (const suggestion of suggestMaintenance({ vehicle, records, today })) {
+    if (!activeKeys.has(suggestion.ruleKey)) continue;
+
     const existing = stored.get(suggestion.ruleKey);
     stored.delete(suggestion.ruleKey);
 
@@ -115,9 +125,9 @@ export function planMilestones({
     }
   }
 
-  // Every rule of the catalogue yields a suggestion, so nothing normally
-  // survives the loop above — but a milestone nobody claims would nag
-  // forever, and there is no cheaper insurance than this.
+  // Every active rule yields a suggestion, so nothing normally survives
+  // the loop above — but a milestone nobody claims would nag forever, and
+  // there is no cheaper insurance than this.
   for (const orphan of stored.values()) plan.toDelete.push(orphan.id);
 
   return plan;

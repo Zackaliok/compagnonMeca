@@ -29,6 +29,7 @@ export default function EditVehicleScreen() {
   return (
     <VehicleForm
       defaultValues={vehicle}
+      title="Modifier le véhicule"
       submitLabel="Enregistrer"
       onSubmit={async (input) => {
         await updateVehicle.mutateAsync(input);

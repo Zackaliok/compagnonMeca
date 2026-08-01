@@ -1,10 +1,14 @@
 import { createRequire } from 'node:module';
 
-import { semanticColors } from '@compagnon-meca/design-tokens';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const configPath = require.resolve('../../tailwind.config.js');
+// Required rather than imported: this suite also loads the Tailwind config
+// the way Metro does, and both come from the same CommonJS module.
+const { palette } = require('../../theme.config.js') as {
+  palette: Record<'light' | 'dark', Record<string, string>>;
+};
 
 /**
  * Compiles the app's real Tailwind config the way Metro does and asks
@@ -16,6 +20,11 @@ const configPath = require.resolve('../../tailwind.config.js');
  * NativeWind's preset was listed second, so its `darkMode` marker landed
  * *after* our variables in the stylesheet, and the compiler was still
  * assuming `media` when it read them.
+ *
+ * It now also pins which palette wins. Three presets declare `--cm-*`
+ * variables in a row and only the last one is meant to survive; getting
+ * that order wrong would ship the shared web palette on mobile, which
+ * looks deliberate enough that nobody would file it as a bug.
  */
 let compiled: {
   flags: Record<string, string>;
@@ -39,6 +48,21 @@ beforeAll(async () => {
   compiled = cssToReactNativeRuntime(css);
 }, 60_000);
 
+/**
+ * Tailwind rewrites `rgba(255,255,255,.09)` to `#ffffff17` on its way
+ * through, so the two sides have to be compared as colors rather than as
+ * strings — otherwise the suite would be pinning a notation nobody chose.
+ */
+function canonical(color: string): string {
+  const rgba = /^rgba?\(([^)]+)\)$/.exec(color.trim());
+  if (!rgba) return color.trim().toLowerCase();
+
+  const [r, g, b, a = '1'] = rgba[1]!.split(',').map((part) => Number(part.trim()));
+  const byte = (value: number) => Math.round(value).toString(16).padStart(2, '0');
+  const alpha = Math.round(Number(a) * 255);
+  return `#${byte(r!)}${byte(g!)}${byte(b!)}${alpha === 255 ? '' : byte(alpha)}`;
+}
+
 describe('mobile theme stylesheet', () => {
   it('compiles in class dark mode, not media', () => {
     // In `media` mode NativeWind also refuses to switch schemes on
@@ -46,13 +70,18 @@ describe('mobile theme stylesheet', () => {
     expect(compiled.flags.darkMode).toBe('class dark');
   });
 
-  it('ships both schemes of every semantic color', () => {
+  it('ships both schemes of the mobile palette, not the shared one', () => {
     const rootVariables = compiled.rootVariables ?? {};
 
-    for (const [name, lightValue] of Object.entries(semanticColors.light)) {
-      expect(rootVariables[`--cm-${name}`], `--cm-${name}`).toEqual({
-        light: lightValue,
-        dark: semanticColors.dark[name as keyof typeof semanticColors.dark],
+    for (const [name, lightValue] of Object.entries(palette.light)) {
+      const shipped = rootVariables[`--cm-${name}`];
+      expect(shipped, `--cm-${name} is missing`).toBeDefined();
+      expect(
+        { light: canonical(shipped!.light ?? ''), dark: canonical(shipped!.dark ?? '') },
+        `--cm-${name}`,
+      ).toEqual({
+        light: canonical(lightValue),
+        dark: canonical(palette.dark[name] ?? ''),
       });
     }
   });

@@ -1,3 +1,4 @@
+export * from './activity';
 export * from './briefing';
 export * from './calendar';
 export * from './health';

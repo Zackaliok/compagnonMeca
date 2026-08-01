@@ -1,7 +1,9 @@
 import {
+  daysBetween,
   formatDayDistance,
   formatIsoDate,
   formatMileage,
+  isoDateOf,
   type CalendarEntry,
   type CalendarEntryStatus,
   type HealthStatus,
@@ -40,6 +42,35 @@ export const entryKindLabels: Record<CalendarEntry['kind'], string> = {
   scheduled: 'Entretien planifié',
   milestone: 'Suggestion automatique',
 };
+
+/**
+ * How far through its wait an entretien à venir is, 0 to 1, for the bar
+ * on the vehicle sheet.
+ *
+ * Measured in days between the day the reminder appeared and the day it
+ * is due, because that is the one span the app always knows. A jalon that
+ * has been sliding sits at 1 and stays there, which is the right picture:
+ * it is not making progress, it is waiting.
+ */
+export function entryProgress(entry: CalendarEntry): number {
+  const reminder = entry.reminder;
+  if (!reminder) return 1;
+
+  const span = daysBetween(isoDateOf(reminder.createdAt), reminder.dueDate);
+  if (span <= 0) return 1;
+
+  const elapsed = span - entry.daysFromToday;
+  return Math.max(0, Math.min(1, elapsed / span));
+}
+
+/** `520 km` or `dans 3 semaines` — whichever unit the entretien is really keyed to. */
+export function describeEntryRemaining(entry: CalendarEntry, currentMileage: number): string {
+  const dueMileage = entry.reminder?.dueMileage;
+  if (dueMileage != null && dueMileage > currentMileage) {
+    return formatMileage(dueMileage - currentMileage);
+  }
+  return formatDayDistance(entry.daysFromToday);
+}
 
 /**
  * The one line under an entry's title: when it is, how far off that is,
