@@ -60,7 +60,7 @@ export function InvoiceField({ invoice, onChange }: InvoiceFieldProps) {
       />
 
       {invoice && (
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-foreground-muted">
           Facture jointe : <span className="font-medium">{invoice.fileName ?? 'facture.pdf'}</span>
         </p>
       )}
@@ -70,7 +70,7 @@ export function InvoiceField({ invoice, onChange }: InvoiceFieldProps) {
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={saving}
-          className="self-start rounded-md border border-neutral-300 px-3 py-2 text-sm font-medium disabled:opacity-50"
+          className="self-start rounded-md border border-line-strong px-3 py-2 text-sm font-medium disabled:opacity-50"
         >
           {saving ? 'Enregistrement…' : invoice ? 'Remplacer la facture' : 'Joindre une facture'}
         </button>
@@ -78,15 +78,15 @@ export function InvoiceField({ invoice, onChange }: InvoiceFieldProps) {
           <button
             type="button"
             onClick={() => onChange(undefined)}
-            className="self-start px-1 py-2 text-sm text-danger-600 hover:underline"
+            className="self-start px-1 py-2 text-sm text-danger hover:underline"
           >
             Retirer
           </button>
         )}
       </div>
 
-      {error && <p className="text-sm text-danger-600">{error}</p>}
-      <p className="text-sm text-neutral-500">
+      {error && <p className="text-sm text-danger">{error}</p>}
+      <p className="text-sm text-foreground-subtle">
         La facture reste sur cet appareil : elle n&apos;est pas incluse dans la sauvegarde JSON ni
         dans le carnet CSV.
       </p>

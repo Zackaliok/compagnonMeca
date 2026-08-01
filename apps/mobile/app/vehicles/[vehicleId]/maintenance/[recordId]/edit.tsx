@@ -16,15 +16,15 @@ export default function EditMaintenanceRecordScreen() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-white">
+      <View className="flex-1 items-center justify-center bg-background">
         <ActivityIndicator />
       </View>
     );
   }
   if (!record) {
     return (
-      <View className="flex-1 bg-white p-4">
-        <Text className="text-danger-600">Entretien introuvable.</Text>
+      <View className="flex-1 bg-background p-4">
+        <Text className="text-danger">Entretien introuvable.</Text>
       </View>
     );
   }

@@ -13,13 +13,13 @@ export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
   return (
     <Link
       href={`/vehicles/${vehicle.id}`}
-      className="flex items-center gap-4 rounded-lg border border-neutral-200 p-4 hover:border-primary-400"
+      className="flex items-center gap-4 rounded-lg border border-line p-4 hover:border-accent"
     >
       {photoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={photoUrl} alt="" className="h-16 w-16 rounded-md object-cover" />
       ) : (
-        <div className="flex h-16 w-16 items-center justify-center rounded-md bg-neutral-100 text-neutral-400">
+        <div className="flex h-16 w-16 items-center justify-center rounded-md bg-surface-muted text-foreground-faint">
           {vehicleTypeLabels[vehicle.type][0]}
         </div>
       )}
@@ -27,10 +27,12 @@ export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
         <span className="font-semibold">
           {vehicle.nickname || `${vehicle.make} ${vehicle.model}`}
         </span>
-        <span className="text-sm text-neutral-500">
+        <span className="text-sm text-foreground-subtle">
           {vehicleTypeLabels[vehicle.type]} · {vehicle.make} {vehicle.model}
         </span>
-        <span className="text-sm text-neutral-500">{formatMileage(vehicle.currentMileage)}</span>
+        <span className="text-sm text-foreground-subtle">
+          {formatMileage(vehicle.currentMileage)}
+        </span>
       </div>
     </Link>
   );

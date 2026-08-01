@@ -8,22 +8,24 @@ import { vehicleTypeLabels } from '../lib/vehicle-type-labels';
 export function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
   return (
     <Link href={`/vehicles/${vehicle.id}`} asChild>
-      <Pressable className="flex-row items-center gap-4 rounded-lg border border-neutral-200 p-4">
+      <Pressable className="flex-row items-center gap-4 rounded-lg border border-line p-4">
         {vehicle.photoUri ? (
           <Image source={{ uri: vehicle.photoUri }} className="h-16 w-16 rounded-md" />
         ) : (
-          <View className="h-16 w-16 items-center justify-center rounded-md bg-neutral-100">
-            <Text className="text-neutral-400">{vehicleTypeLabels[vehicle.type][0]}</Text>
+          <View className="h-16 w-16 items-center justify-center rounded-md bg-surface-muted">
+            <Text className="text-foreground-faint">{vehicleTypeLabels[vehicle.type][0]}</Text>
           </View>
         )}
         <View className="flex-1 gap-0.5">
-          <Text className="font-semibold text-neutral-900">
+          <Text className="font-semibold text-foreground">
             {vehicle.nickname || `${vehicle.make} ${vehicle.model}`}
           </Text>
-          <Text className="text-sm text-neutral-500">
+          <Text className="text-sm text-foreground-subtle">
             {vehicleTypeLabels[vehicle.type]} · {vehicle.make} {vehicle.model}
           </Text>
-          <Text className="text-sm text-neutral-500">{formatMileage(vehicle.currentMileage)}</Text>
+          <Text className="text-sm text-foreground-subtle">
+            {formatMileage(vehicle.currentMileage)}
+          </Text>
         </View>
       </Pressable>
     </Link>

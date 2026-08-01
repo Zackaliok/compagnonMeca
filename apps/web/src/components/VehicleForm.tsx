@@ -59,7 +59,7 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
         <select
           id="type"
           {...register('type')}
-          className="rounded-md border border-neutral-300 px-3 py-2"
+          className="rounded-md border border-line-strong bg-surface px-3 py-2"
         >
           {VEHICLE_TYPES.map((type) => (
             <option key={type} value={type}>
@@ -76,9 +76,9 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
         <input
           id="make"
           {...register('make')}
-          className="rounded-md border border-neutral-300 px-3 py-2"
+          className="rounded-md border border-line-strong bg-surface px-3 py-2"
         />
-        {errors.make && <p className="text-sm text-danger-600">{errors.make.message}</p>}
+        {errors.make && <p className="text-sm text-danger">{errors.make.message}</p>}
       </div>
 
       <div className="flex flex-col gap-1">
@@ -88,9 +88,9 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
         <input
           id="model"
           {...register('model')}
-          className="rounded-md border border-neutral-300 px-3 py-2"
+          className="rounded-md border border-line-strong bg-surface px-3 py-2"
         />
-        {errors.model && <p className="text-sm text-danger-600">{errors.model.message}</p>}
+        {errors.model && <p className="text-sm text-danger">{errors.model.message}</p>}
       </div>
 
       <div className="flex flex-col gap-1">
@@ -100,7 +100,7 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
         <input
           id="nickname"
           {...register('nickname')}
-          className="rounded-md border border-neutral-300 px-3 py-2"
+          className="rounded-md border border-line-strong bg-surface px-3 py-2"
         />
       </div>
 
@@ -115,9 +115,9 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
             {...register('year', {
               setValueAs: (value) => (value === '' ? undefined : Number(value)),
             })}
-            className="rounded-md border border-neutral-300 px-3 py-2"
+            className="rounded-md border border-line-strong bg-surface px-3 py-2"
           />
-          {errors.year && <p className="text-sm text-danger-600">{errors.year.message}</p>}
+          {errors.year && <p className="text-sm text-danger">{errors.year.message}</p>}
         </div>
 
         <div className="flex flex-1 flex-col gap-1">
@@ -127,7 +127,7 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
           <input
             id="registration"
             {...register('registration')}
-            className="rounded-md border border-neutral-300 px-3 py-2"
+            className="rounded-md border border-line-strong bg-surface px-3 py-2"
           />
         </div>
       </div>
@@ -140,10 +140,10 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
           id="currentMileage"
           type="number"
           {...register('currentMileage', { valueAsNumber: true })}
-          className="rounded-md border border-neutral-300 px-3 py-2"
+          className="rounded-md border border-line-strong bg-surface px-3 py-2"
         />
         {errors.currentMileage && (
-          <p className="text-sm text-danger-600">{errors.currentMileage.message}</p>
+          <p className="text-sm text-danger">{errors.currentMileage.message}</p>
         )}
       </div>
 
@@ -152,7 +152,7 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
           Photo (optionnel)
         </label>
         <input id="photo" type="file" accept="image/*" onChange={handlePhotoChange} />
-        {photoError && <p className="text-sm text-danger-600">{photoError}</p>}
+        {photoError && <p className="text-sm text-danger">{photoError}</p>}
         {photoPreview && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -171,14 +171,14 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
           id="notes"
           {...register('notes')}
           rows={3}
-          className="rounded-md border border-neutral-300 px-3 py-2"
+          className="rounded-md border border-line-strong bg-surface px-3 py-2"
         />
       </div>
 
       <button
         type="submit"
         disabled={isSubmitting}
-        className="mt-2 rounded-md bg-primary-600 px-4 py-2 font-medium text-white disabled:opacity-50"
+        className="mt-2 rounded-md bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-50"
       >
         {submitLabel}
       </button>

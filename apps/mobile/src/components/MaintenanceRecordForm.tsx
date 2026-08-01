@@ -44,7 +44,7 @@ export function MaintenanceRecordForm({
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
     >
       <ScrollView
-        className="flex-1 bg-white p-4"
+        className="flex-1 bg-background p-4"
         contentContainerClassName="gap-4 pb-8"
         keyboardShouldPersistTaps="handled"
       >
@@ -104,9 +104,9 @@ export function MaintenanceRecordForm({
         <Pressable
           onPress={handleSubmit(onSubmit)}
           disabled={isSubmitting}
-          className="mt-2 items-center rounded-md bg-primary-600 px-4 py-3 disabled:opacity-50"
+          className="mt-2 items-center rounded-md bg-accent px-4 py-3 disabled:opacity-50"
         >
-          <Text className="font-medium text-white">{submitLabel}</Text>
+          <Text className="font-medium text-on-accent">{submitLabel}</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>

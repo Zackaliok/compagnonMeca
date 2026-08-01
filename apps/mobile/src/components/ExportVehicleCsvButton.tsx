@@ -13,8 +13,8 @@ interface ExportVehicleCsvButtonProps {
 export function ExportVehicleCsvButton({
   vehicleId,
   label = 'Exporter le carnet (CSV)',
-  className = 'items-center rounded-md border border-neutral-300 px-4 py-3 disabled:opacity-50',
-  textClassName = 'font-medium text-neutral-700',
+  className = 'items-center rounded-md border border-line-strong px-4 py-3 disabled:opacity-50',
+  textClassName = 'font-medium text-foreground-muted',
 }: ExportVehicleCsvButtonProps) {
   const exportCsv = useShareVehicleCsv();
 
@@ -28,7 +28,7 @@ export function ExportVehicleCsvButton({
         <Text className={textClassName}>{exportCsv.isPending ? 'Préparation…' : label}</Text>
       </Pressable>
       {exportCsv.isError && (
-        <Text className="text-danger-600">
+        <Text className="text-danger">
           {exportCsv.error instanceof Error ? exportCsv.error.message : "L'export a échoué."}
         </Text>
       )}

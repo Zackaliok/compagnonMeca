@@ -1,27 +1,31 @@
 @import 'tailwindcss';
 @config '../../tailwind.config.ts';
 
+/*
+ * The theme switcher toggles a `dark` class on <html>, so the dark variant
+ * has to key off that class rather than the OS media query: a preference
+ * saved by hand must win over the device setting. The semantic colors
+ * themselves come from the shared preset, which declares them as custom
+ * properties on `:root` and `.dark:root` — screens use `bg-surface` and
+ * friends, never a media query.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Keeps the browser's own chrome (scrollbars, date pickers, autofill) in
+   step with the theme. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }

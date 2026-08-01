@@ -53,9 +53,9 @@ export function MaintenanceRecordForm({
           id="title"
           placeholder="Vidange, plaquettes de frein..."
           {...register('title')}
-          className="rounded-md border border-neutral-300 px-3 py-2"
+          className="rounded-md border border-line-strong bg-surface px-3 py-2"
         />
-        {errors.title && <p className="text-sm text-danger-600">{errors.title.message}</p>}
+        {errors.title && <p className="text-sm text-danger">{errors.title.message}</p>}
       </div>
 
       <div className="flex gap-4">
@@ -67,9 +67,9 @@ export function MaintenanceRecordForm({
             id="date"
             type="date"
             {...register('date')}
-            className="rounded-md border border-neutral-300 px-3 py-2"
+            className="rounded-md border border-line-strong bg-surface px-3 py-2"
           />
-          {errors.date && <p className="text-sm text-danger-600">{errors.date.message}</p>}
+          {errors.date && <p className="text-sm text-danger">{errors.date.message}</p>}
         </div>
 
         <div className="flex flex-1 flex-col gap-1">
@@ -80,10 +80,10 @@ export function MaintenanceRecordForm({
             id="mileageAtService"
             type="number"
             {...register('mileageAtService', { valueAsNumber: true })}
-            className="rounded-md border border-neutral-300 px-3 py-2"
+            className="rounded-md border border-line-strong bg-surface px-3 py-2"
           />
           {errors.mileageAtService && (
-            <p className="text-sm text-danger-600">{errors.mileageAtService.message}</p>
+            <p className="text-sm text-danger">{errors.mileageAtService.message}</p>
           )}
         </div>
       </div>
@@ -99,9 +99,9 @@ export function MaintenanceRecordForm({
           {...register('cost', {
             setValueAs: (value) => (value === '' ? undefined : Number(value)),
           })}
-          className="rounded-md border border-neutral-300 px-3 py-2"
+          className="rounded-md border border-line-strong bg-surface px-3 py-2"
         />
-        {errors.cost && <p className="text-sm text-danger-600">{errors.cost.message}</p>}
+        {errors.cost && <p className="text-sm text-danger">{errors.cost.message}</p>}
       </div>
 
       <div className="flex flex-col gap-1">
@@ -112,7 +112,7 @@ export function MaintenanceRecordForm({
           id="description"
           {...register('description')}
           rows={3}
-          className="rounded-md border border-neutral-300 px-3 py-2"
+          className="rounded-md border border-line-strong bg-surface px-3 py-2"
         />
       </div>
 
@@ -126,7 +126,7 @@ export function MaintenanceRecordForm({
       <button
         type="submit"
         disabled={isSubmitting}
-        className="mt-2 rounded-md bg-primary-600 px-4 py-2 font-medium text-white disabled:opacity-50"
+        className="mt-2 rounded-md bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-50"
       >
         {submitLabel}
       </button>

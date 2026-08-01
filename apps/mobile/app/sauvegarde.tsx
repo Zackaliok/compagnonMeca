@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ExportVehicleCsvButton } from '../src/components/ExportVehicleCsvButton';
+import { ThemeSwitcher } from '../src/components/ThemeSwitcher';
 import { useExportBackupJson, useImportBackupJson } from '../src/hooks/useBackup';
 import { useVehicles } from '../src/hooks/useVehicles';
 import { describeImportError } from '../src/lib/backup-error-messages';
@@ -67,10 +68,19 @@ export default function BackupScreen() {
   }
 
   return (
-    <ScrollView className="flex-1 bg-white p-4" contentContainerClassName="gap-8 pb-8">
+    <ScrollView className="flex-1 bg-background p-4" contentContainerClassName="gap-8 pb-8">
       <View className="gap-3">
-        <Text className="text-lg font-semibold text-neutral-900">Sauvegarder</Text>
-        <Text className="text-neutral-600">
+        <Text className="text-lg font-semibold text-foreground">Apparence</Text>
+        <Text className="text-foreground-muted">
+          L&apos;application suit le thème de votre appareil. Choisissez Clair ou Sombre pour le
+          forcer.
+        </Text>
+        <ThemeSwitcher />
+      </View>
+
+      <View className="gap-3">
+        <Text className="text-lg font-semibold text-foreground">Sauvegarder</Text>
+        <Text className="text-foreground-muted">
           Le fichier de sauvegarde contient tous vos véhicules, leur historique d&apos;entretien et
           leurs photos. Conservez-le en lieu sûr : c&apos;est votre seule copie, l&apos;application
           ne stocke rien en ligne.
@@ -78,19 +88,19 @@ export default function BackupScreen() {
         <Pressable
           onPress={handleExportJson}
           disabled={exportJson.isPending}
-          className="items-center rounded-md bg-primary-600 px-4 py-3 disabled:opacity-50"
+          className="items-center rounded-md bg-accent px-4 py-3 disabled:opacity-50"
         >
-          <Text className="font-medium text-white">
+          <Text className="font-medium text-on-accent">
             {exportJson.isPending ? 'Préparation…' : 'Exporter la sauvegarde (JSON)'}
           </Text>
         </Pressable>
       </View>
 
       <View className="gap-3">
-        <Text className="text-lg font-semibold text-neutral-900">
+        <Text className="text-lg font-semibold text-foreground">
           Le carnet d&apos;entretien d&apos;un véhicule
         </Text>
-        <Text className="text-neutral-600">
+        <Text className="text-foreground-muted">
           Un fichier CSV par véhicule : sa fiche et tout son historique, à ouvrir dans Excel ou
           LibreOffice, à imprimer ou à envoyer à un acheteur ou au garage qui va travailler dessus.
           Chaque fichier ne parle que du véhicule choisi. Il ne peut pas être réimporté — c&apos;est
@@ -98,14 +108,16 @@ export default function BackupScreen() {
         </Text>
 
         {vehicles?.length === 0 && (
-          <Text className="text-neutral-500">Aucun véhicule à exporter pour l&apos;instant.</Text>
+          <Text className="text-foreground-subtle">
+            Aucun véhicule à exporter pour l&apos;instant.
+          </Text>
         )}
 
         {vehicles?.map((vehicle) => (
-          <View key={vehicle.id} className="gap-2 rounded-md border border-neutral-200 p-3">
+          <View key={vehicle.id} className="gap-2 rounded-md border border-line p-3">
             <View>
-              <Text className="font-medium text-neutral-900">{vehicleDisplayName(vehicle)}</Text>
-              <Text className="text-neutral-500">
+              <Text className="font-medium text-foreground">{vehicleDisplayName(vehicle)}</Text>
+              <Text className="text-foreground-subtle">
                 {vehicleTypeLabels[vehicle.type]} · {vehicle.make} {vehicle.model}
                 {vehicle.registration ? ` · ${vehicle.registration}` : ''}
               </Text>
@@ -116,8 +128,8 @@ export default function BackupScreen() {
       </View>
 
       <View className="gap-3">
-        <Text className="text-lg font-semibold text-neutral-900">Restaurer</Text>
-        <Text className="text-neutral-600">
+        <Text className="text-lg font-semibold text-foreground">Restaurer</Text>
+        <Text className="text-foreground-muted">
           Charger une sauvegarde JSON remplace intégralement les données actuellement dans
           l&apos;application. Une confirmation vous sera demandée. Les factures PDF ne sont pas dans
           le fichier de sauvegarde : une restauration les efface.
@@ -125,23 +137,23 @@ export default function BackupScreen() {
         <Pressable
           onPress={handleImport}
           disabled={importJson.isPending}
-          className="items-center rounded-md border border-danger-600 px-4 py-3 disabled:opacity-50"
+          className="items-center rounded-md border border-danger px-4 py-3 disabled:opacity-50"
         >
-          <Text className="font-medium text-danger-600">
+          <Text className="font-medium text-danger">
             {importJson.isPending ? 'Restauration…' : 'Choisir un fichier de sauvegarde'}
           </Text>
         </Pressable>
       </View>
 
       {restored && (
-        <View className="gap-1 rounded-md border border-success-500 bg-success-500/10 p-3">
+        <View className="gap-1 rounded-md border border-success bg-success-soft p-3">
           <Text>
             Sauvegarde restaurée : {restored.vehicles} véhicule
             {restored.vehicles > 1 ? 's' : ''} et {restored.maintenanceRecords} entretien
             {restored.maintenanceRecords > 1 ? 's' : ''}.
           </Text>
           {restored.photosSkipped > 0 && (
-            <Text className="text-neutral-600">
+            <Text className="text-foreground-muted">
               {restored.photosSkipped} photo{restored.photosSkipped > 1 ? 's' : ''} n&apos;
               {restored.photosSkipped > 1 ? 'ont' : 'a'} pas pu être restaurée
               {restored.photosSkipped > 1 ? 's' : ''}.
@@ -149,7 +161,7 @@ export default function BackupScreen() {
           )}
         </View>
       )}
-      {error && <Text className="text-danger-600">{error}</Text>}
+      {error && <Text className="text-danger">{error}</Text>}
     </ScrollView>
   );
 }
