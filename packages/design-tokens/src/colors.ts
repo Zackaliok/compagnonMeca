@@ -36,12 +36,11 @@ export const colors = {
     900: '#0f172a',
     950: '#020617',
   },
-  // Reserved for the future maintenance-status/health indicators
-  // (v1 doesn't compute due/overdue status yet, but the palette exists
-  // now so those screens don't need a design-tokens change later). The
-  // lighter/darker ends exist because a shade that reads well on a white
-  // background is unreadable on a dark one.
+  // The three states an entretien can be in on the tableau de bord: à
+  // jour, à surveiller, en retard. The lighter/darker ends exist because
+  // a shade that reads well on a white background is unreadable on a dark
+  // one, and the tinted badges need a fill at each end of that range.
   success: { 50: '#f0fdf4', 400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 950: '#052e16' },
-  warning: { 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706' },
-  danger: { 400: '#f87171', 500: '#ef4444', 600: '#dc2626' },
+  warning: { 50: '#fffbeb', 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', 950: '#451a03' },
+  danger: { 50: '#fef2f2', 400: '#f87171', 500: '#ef4444', 600: '#dc2626', 950: '#450a0a' },
 } as const;

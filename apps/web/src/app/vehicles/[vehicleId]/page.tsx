@@ -1,12 +1,15 @@
 'use client';
 
-import { formatMileage } from '@compagnon-meca/domain';
+import { formatIsoDate, formatMileage } from '@compagnon-meca/domain';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 
 import { ExportVehicleCsvButton } from '@/components/ExportVehicleCsvButton';
+import { HealthBadge } from '@/components/HealthBadge';
+import { MaintenanceEntryCard } from '@/components/MaintenanceEntryCard';
 import { MaintenanceList } from '@/components/MaintenanceList';
 import { useAttachmentUrl } from '@/hooks/useAttachmentUrl';
+import { useVehicleHealth } from '@/hooks/useFleetBriefing';
 import { useDeleteMaintenanceRecord, useMaintenanceRecords } from '@/hooks/useMaintenanceRecords';
 import { useDeleteVehicle, useVehicle } from '@/hooks/useVehicles';
 import { vehicleTypeLabels } from '@/lib/vehicle-type-labels';
@@ -17,6 +20,7 @@ export default function VehicleDetailPage() {
 
   const { data: vehicle, isLoading } = useVehicle(vehicleId);
   const { data: records } = useMaintenanceRecords(vehicleId);
+  const health = useVehicleHealth(vehicleId);
   const deleteVehicle = useDeleteVehicle();
   const deleteRecord = useDeleteMaintenanceRecord(vehicleId);
   const photoUrl = useAttachmentUrl(vehicle?.photoUri);
@@ -81,6 +85,55 @@ export default function VehicleDetailPage() {
       </div>
 
       {vehicle.notes && <p className="text-foreground-muted">{vehicle.notes}</p>}
+
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">Entretiens à venir</h2>
+          <div className="flex items-center gap-3">
+            {health && <HealthBadge status={health.status} score={health.score} />}
+            <Link
+              href={`/vehicles/${vehicle.id}/entretiens/planifier`}
+              className="text-sm text-accent hover:underline"
+            >
+              Planifier
+            </Link>
+          </div>
+        </div>
+
+        {health && health.pending.length === 0 && (
+          <p className="text-foreground-subtle">
+            Rien de prévu. L&apos;application proposera des jalons dès qu&apos;un entretien
+            approchera.
+          </p>
+        )}
+
+        {health && health.pending.length > 0 && (
+          <ul className="flex flex-col gap-2">
+            {health.pending.slice(0, 5).map((entry) => (
+              <MaintenanceEntryCard
+                key={`${entry.kind}-${entry.id}`}
+                entry={entry}
+                vehicle={vehicle}
+              />
+            ))}
+          </ul>
+        )}
+
+        {health && health.pending.length > 5 && (
+          <Link
+            href={`/calendrier?vehicule=${vehicle.id}`}
+            className="text-sm text-accent hover:underline"
+          >
+            Voir les {health.pending.length} entretiens du calendrier
+          </Link>
+        )}
+
+        {health?.lastServiceDate && (
+          <p className="text-sm text-foreground-faint">
+            Dernier entretien enregistré le {formatIsoDate(health.lastServiceDate)}.
+          </p>
+        )}
+      </section>
 
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">Historique mécanique</h2>

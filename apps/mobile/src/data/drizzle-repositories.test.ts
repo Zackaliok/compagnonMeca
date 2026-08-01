@@ -1,5 +1,6 @@
 import {
   runMaintenanceRecordRepositoryContractTests,
+  runMaintenanceReminderRepositoryContractTests,
   runVehicleRepositoryContractTests,
 } from '@compagnon-meca/domain/testing';
 import Database from 'better-sqlite3';
@@ -8,6 +9,7 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { describe, expect, it } from 'vitest';
 
 import { DrizzleMaintenanceRecordRepository } from './drizzle-maintenance-record-repository';
+import { DrizzleMaintenanceReminderRepository } from './drizzle-maintenance-reminder-repository';
 import { DrizzleVehicleRepository } from './drizzle-vehicle-repository';
 import * as schema from './schema';
 import type { SqliteDatabase } from './sqlite-database';
@@ -32,6 +34,14 @@ runVehicleRepositoryContractTests(() => new DrizzleVehicleRepository(makeDb()), 
 });
 runMaintenanceRecordRepositoryContractTests(
   () => new DrizzleMaintenanceRecordRepository(makeDb()),
+  {
+    describe,
+    it,
+    expect,
+  },
+);
+runMaintenanceReminderRepositoryContractTests(
+  () => new DrizzleMaintenanceReminderRepository(makeDb()),
   {
     describe,
     it,

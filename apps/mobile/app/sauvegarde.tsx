@@ -81,9 +81,9 @@ export default function BackupScreen() {
       <View className="gap-3">
         <Text className="text-lg font-semibold text-foreground">Sauvegarder</Text>
         <Text className="text-foreground-muted">
-          Le fichier de sauvegarde contient tous vos véhicules, leur historique d&apos;entretien et
-          leurs photos. Conservez-le en lieu sûr : c&apos;est votre seule copie, l&apos;application
-          ne stocke rien en ligne.
+          Le fichier de sauvegarde contient tous vos véhicules, leur historique d&apos;entretien,
+          leurs entretiens à venir et leurs photos. Conservez-le en lieu sûr : c&apos;est votre
+          seule copie, l&apos;application ne stocke rien en ligne.
         </Text>
         <Pressable
           onPress={handleExportJson}
@@ -149,8 +149,9 @@ export default function BackupScreen() {
         <View className="gap-1 rounded-md border border-success bg-success-soft p-3">
           <Text>
             Sauvegarde restaurée : {restored.vehicles} véhicule
-            {restored.vehicles > 1 ? 's' : ''} et {restored.maintenanceRecords} entretien
-            {restored.maintenanceRecords > 1 ? 's' : ''}.
+            {restored.vehicles > 1 ? 's' : ''}, {restored.maintenanceRecords} entretien
+            {restored.maintenanceRecords > 1 ? 's' : ''} et {restored.maintenanceReminders}{' '}
+            entretien{restored.maintenanceReminders > 1 ? 's' : ''} à venir.
           </Text>
           {restored.photosSkipped > 0 && (
             <Text className="text-foreground-muted">

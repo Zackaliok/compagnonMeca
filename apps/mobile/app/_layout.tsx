@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { MaintenanceBriefingGate } from '../src/components/MaintenanceBriefingGate';
 import { bootstrapDatabase } from '../src/db/client';
 import { RepositoryProvider } from '../src/data/repository-context';
 import { loadThemePreference, ThemeProvider } from '../src/theme/theme-context';
@@ -59,6 +60,7 @@ export default function RootLayout() {
               }}
             >
               <Stack.Screen name="index" options={{ headerShown: false }} />
+              <Stack.Screen name="calendrier" options={{ title: 'Calendrier' }} />
               <Stack.Screen name="vehicles/index" options={{ title: 'Ma flotte' }} />
               <Stack.Screen
                 name="vehicles/new"
@@ -70,6 +72,10 @@ export default function RootLayout() {
                 options={{ title: 'Modifier le véhicule' }}
               />
               <Stack.Screen
+                name="vehicles/[vehicleId]/entretiens/planifier"
+                options={{ title: 'Planifier un entretien', presentation: 'modal' }}
+              />
+              <Stack.Screen
                 name="vehicles/[vehicleId]/maintenance/new"
                 options={{ title: 'Ajouter un entretien', presentation: 'modal' }}
               />
@@ -79,6 +85,9 @@ export default function RootLayout() {
               />
               <Stack.Screen name="sauvegarde" options={{ title: 'Réglages' }} />
             </Stack>
+            {/* Outside the Stack: the summary is about the whole fleet,
+                not about whichever screen the app happened to open on. */}
+            <MaintenanceBriefingGate />
           </RepositoryProvider>
         </QueryClientProvider>
       </ThemeProvider>

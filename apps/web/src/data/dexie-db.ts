@@ -1,10 +1,15 @@
-import type { MaintenanceRecord, Vehicle } from '@compagnon-meca/domain';
+import type { MaintenanceRecord, MaintenanceReminder, Vehicle } from '@compagnon-meca/domain';
 import Dexie, { type EntityTable } from 'dexie';
 
 /**
- * Single IndexedDB database for the whole app. Schema version 1: two
- * tables mirroring the domain entities. `vehicleId` is indexed on
- * maintenanceRecords so listByVehicle() doesn't scan the whole table.
+ * Single IndexedDB database for the whole app, one table per domain
+ * entity. `vehicleId` is indexed on the two child tables so
+ * listByVehicle() doesn't scan the whole table.
+ *
+ * Version 2 added `maintenanceReminders` (the entretiens à venir).
+ * Dexie applies the difference between declared versions on open, and an
+ * added table needs no migration function — existing databases simply
+ * gain an empty one, which the planning engine fills on the next launch.
  */
 export interface AttachmentBlobRow {
   uri: string;
@@ -14,6 +19,7 @@ export interface AttachmentBlobRow {
 export class CompagnonMecaDb extends Dexie {
   vehicles!: EntityTable<Vehicle, 'id'>;
   maintenanceRecords!: EntityTable<MaintenanceRecord, 'id'>;
+  maintenanceReminders!: EntityTable<MaintenanceReminder, 'id'>;
   attachmentBlobs!: EntityTable<AttachmentBlobRow, 'uri'>;
 
   constructor(name = 'compagnon-meca') {
@@ -22,6 +28,9 @@ export class CompagnonMecaDb extends Dexie {
       vehicles: 'id, type',
       maintenanceRecords: 'id, vehicleId, date',
       attachmentBlobs: 'uri',
+    });
+    this.version(2).stores({
+      maintenanceReminders: 'id, vehicleId, dueDate, status',
     });
   }
 }

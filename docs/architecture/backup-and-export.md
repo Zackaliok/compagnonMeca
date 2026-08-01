@@ -2,10 +2,10 @@
 
 Deux formats, deux usages distincts :
 
-| Format   | Portée          | Sens                 | Usage                                                                 |
-| -------- | --------------- | -------------------- | --------------------------------------------------------------------- |
-| **JSON** | toute la flotte | export **et** import | Sauvegarder / restaurer. Tout, photos comprises — sauf les factures.  |
-| **CSV**  | **un** véhicule | export uniquement    | Le carnet d'entretien à transmettre. Volontairement non réimportable. |
+| Format   | Portée          | Sens                 | Usage                                                                                    |
+| -------- | --------------- | -------------------- | ---------------------------------------------------------------------------------------- |
+| **JSON** | toute la flotte | export **et** import | Sauvegarder / restaurer. Tout, entretiens à venir et photos compris — sauf les factures. |
+| **CSV**  | **un** véhicule | export uniquement    | Le carnet d'entretien à transmettre. Volontairement non réimportable.                    |
 
 Le CSV est un aplatissement destiné à la lecture humaine : il perd les identifiants, la structure et les photos. En faire un format d'import donnerait l'illusion d'une sauvegarde tout en perdant des données — d'où le choix de ne proposer que le JSON à la restauration.
 
@@ -48,13 +48,20 @@ Versionné et auto-identifié (`format` + `version`). L'import **refuse** un fic
 ```json
 {
   "format": "compagnon-meca-backup",
-  "version": 1,
+  "version": 2,
   "exportedAt": "2026-07-29T…",
   "vehicles": [ … ],
   "maintenanceRecords": [ … ],
+  "maintenanceReminders": [ … ],
   "photos": { "<uri d'origine>": { "mimeType": "image/jpeg", "base64": "…" } }
 }
 ```
+
+### La version 2, et pourquoi les v1 restent lisibles
+
+La v2 a ajouté `maintenanceReminders`, les entretiens à venir ([ADR 0007](../adr/0007-maintenance-milestones-vs-planned-entretiens.md)). Les jalons pourraient être recalculés à partir de l'historique — mais ils portent le nombre de fois où chacun a été reporté et ceux que l'utilisateur a écartés. Les perdre voudrait dire qu'un appareil restauré recommence à réclamer des entretiens déjà refusés.
+
+`backupSchema` est une union : un fichier v1 est accepté et remonte avec une liste d'entretiens à venir vide, que le moteur de planification reconstruit au lancement suivant. Une sauvegarde est exactement ce qu'on ouvre après avoir perdu un appareil, et ce serait un mauvais moment pour apprendre que le fichier est trop vieux. Un fichier d'une version **supérieure** reste refusé, lui : il contiendrait des données que cette version de l'application ne sait pas écrire, et les perdre silencieusement serait pire que l'échec.
 
 ### Pourquoi les photos sont encodées dans le fichier
 

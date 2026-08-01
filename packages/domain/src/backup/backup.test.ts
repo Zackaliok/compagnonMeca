@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { VehicleInput } from '../schemas/vehicle.schema';
 import { InMemoryAttachmentStorage } from '../testing/in-memory-attachment-storage';
 import { InMemoryMaintenanceRecordRepository } from '../testing/in-memory-maintenance-record-repository';
+import { InMemoryMaintenanceReminderRepository } from '../testing/in-memory-maintenance-reminder-repository';
 import { InMemoryVehicleRepository } from '../testing/in-memory-vehicle-repository';
 
 import { BACKUP_FORMAT, BACKUP_VERSION } from './backup-schema';
@@ -20,6 +21,7 @@ function makeSources(): BackupSources & { attachmentStorage: InMemoryAttachmentS
   return {
     vehicleRepository: new InMemoryVehicleRepository(),
     maintenanceRecordRepository: new InMemoryMaintenanceRecordRepository(),
+    maintenanceReminderRepository: new InMemoryMaintenanceReminderRepository(),
     attachmentStorage: new InMemoryAttachmentStorage(),
   };
 }
@@ -42,6 +44,25 @@ describe('createBackup', () => {
     expect(backup.version).toBe(BACKUP_VERSION);
     expect(backup.vehicles).toHaveLength(1);
     expect(backup.maintenanceRecords).toHaveLength(1);
+  });
+
+  it('captures the entretiens à venir, postponements included', async () => {
+    const sources = makeSources();
+    const vehicle = await sources.vehicleRepository.create(sampleVehicle);
+    await sources.maintenanceReminderRepository.create({
+      vehicleId: vehicle.id,
+      kind: 'milestone',
+      status: 'pending',
+      title: 'Vidange + filtre à huile',
+      dueDate: '2026-09-15',
+      ruleKey: 'oil-change',
+      postponedCount: 3,
+    });
+
+    const backup = await createBackup(sources);
+
+    expect(backup.maintenanceReminders).toHaveLength(1);
+    expect(backup.maintenanceReminders[0]?.postponedCount).toBe(3);
   });
 
   it('embeds the bytes of a referenced photo', async () => {
@@ -121,10 +142,35 @@ describe('parseBackup', () => {
       exportedAt: '2026-07-29T00:00:00.000Z',
       vehicles: [],
       maintenanceRecords: [],
+      maintenanceReminders: [],
       photos: {},
     });
 
     expect(() => parseBackup(future)).toThrow(/unsupported-version/);
+  });
+
+  it('still reads a v1 file, and gives it an empty list of entretiens à venir', () => {
+    const v1 = JSON.stringify({
+      format: BACKUP_FORMAT,
+      version: 1,
+      exportedAt: '2026-07-29T00:00:00.000Z',
+      vehicles: [
+        {
+          ...sampleVehicle,
+          id: 'vehicle-1',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+      ],
+      maintenanceRecords: [],
+      photos: {},
+    });
+
+    const parsed = parseBackup(v1);
+
+    expect(parsed.version).toBe(BACKUP_VERSION);
+    expect(parsed.vehicles).toHaveLength(1);
+    expect(parsed.maintenanceReminders).toEqual([]);
   });
 });
 
@@ -145,7 +191,12 @@ describe('restoreBackup', () => {
     const target = makeSources();
     const summary = await restoreBackup(parseBackup(file), target);
 
-    expect(summary).toEqual({ vehicles: 1, maintenanceRecords: 1, photosSkipped: 0 });
+    expect(summary).toEqual({
+      vehicles: 1,
+      maintenanceRecords: 1,
+      maintenanceReminders: 0,
+      photosSkipped: 0,
+    });
     expect(await target.vehicleRepository.getById(vehicle.id)).toMatchObject({
       id: vehicle.id,
       make: 'Suzuki',
@@ -154,6 +205,29 @@ describe('restoreBackup', () => {
     expect(await target.maintenanceRecordRepository.getById(record.id)).toMatchObject({
       id: record.id,
       cost: 89.9,
+    });
+  });
+
+  it('restores a dismissed milestone as dismissed, so it stays refused', async () => {
+    const source = makeSources();
+    const vehicle = await source.vehicleRepository.create(sampleVehicle);
+    const reminder = await source.maintenanceReminderRepository.create({
+      vehicleId: vehicle.id,
+      kind: 'milestone',
+      status: 'dismissed',
+      title: 'Contrôle technique',
+      dueDate: '2026-09-15',
+      ruleKey: 'technical-inspection',
+      postponedCount: 0,
+    });
+    const file = serializeBackup(await createBackup(source));
+
+    const target = makeSources();
+    await restoreBackup(parseBackup(file), target);
+
+    expect(await target.maintenanceReminderRepository.getById(reminder.id)).toMatchObject({
+      id: reminder.id,
+      status: 'dismissed',
     });
   });
 

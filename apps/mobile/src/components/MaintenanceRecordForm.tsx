@@ -10,6 +10,8 @@ import { InvoiceField } from './InvoiceField';
 export interface MaintenanceRecordFormProps {
   vehicleId: string;
   defaultValues?: MaintenanceRecord;
+  /** Prefills the intervention when the form is opened from a rappel. */
+  initialTitle?: string;
   onSubmit: (input: MaintenanceRecordInput) => Promise<void>;
   submitLabel: string;
 }
@@ -17,6 +19,7 @@ export interface MaintenanceRecordFormProps {
 export function MaintenanceRecordForm({
   vehicleId,
   defaultValues,
+  initialTitle,
   onSubmit,
   submitLabel,
 }: MaintenanceRecordFormProps) {
@@ -31,6 +34,7 @@ export function MaintenanceRecordForm({
     defaultValues: defaultValues ?? {
       vehicleId,
       date: new Date().toISOString().slice(0, 10),
+      title: initialTitle,
       attachments: [],
     },
   });

@@ -11,6 +11,10 @@ import type { CompagnonMecaDb } from './dexie-db';
 export class DexieMaintenanceRecordRepository implements MaintenanceRecordRepository {
   constructor(private readonly db: CompagnonMecaDb) {}
 
+  async listAll(): Promise<MaintenanceRecord[]> {
+    return this.db.maintenanceRecords.toArray();
+  }
+
   async listByVehicle(vehicleId: string): Promise<MaintenanceRecord[]> {
     return this.db.maintenanceRecords.where('vehicleId').equals(vehicleId).toArray();
   }

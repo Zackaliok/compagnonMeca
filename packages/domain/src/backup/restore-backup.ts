@@ -37,6 +37,8 @@ export function parseBackup(fileContents: string): Backup {
 export interface RestoreSummary {
   vehicles: number;
   maintenanceRecords: number;
+  /** Entretiens à venir; always 0 when restoring a v1 file. */
+  maintenanceReminders: number;
   /** Photos in the file that couldn't be written back locally. */
   photosSkipped: number;
 }
@@ -56,7 +58,12 @@ export interface RestoreSummary {
  */
 export async function restoreBackup(
   backup: Backup,
-  { vehicleRepository, maintenanceRecordRepository, attachmentStorage }: BackupSources,
+  {
+    vehicleRepository,
+    maintenanceRecordRepository,
+    maintenanceReminderRepository,
+    attachmentStorage,
+  }: BackupSources,
 ): Promise<RestoreSummary> {
   const supersededUris = await collectStoredAttachmentUris(
     vehicleRepository,
@@ -89,6 +96,9 @@ export async function restoreBackup(
 
   await vehicleRepository.replaceAll(vehicles);
   await maintenanceRecordRepository.replaceAll(maintenanceRecords);
+  // Ids are preserved above, so the `anchorRecordId` each milestone was
+  // projected from still points at the right record on the new device.
+  await maintenanceReminderRepository.replaceAll(backup.maintenanceReminders);
 
   // The entities pointing at these are gone now; dropping the bytes keeps
   // repeated restores from accumulating orphans. Best-effort by design —
@@ -100,6 +110,7 @@ export async function restoreBackup(
   return {
     vehicles: vehicles.length,
     maintenanceRecords: maintenanceRecords.length,
+    maintenanceReminders: backup.maintenanceReminders.length,
     photosSkipped,
   };
 }
