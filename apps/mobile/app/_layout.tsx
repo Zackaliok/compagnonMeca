@@ -9,11 +9,13 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppTabBar } from '../src/components/AppTabBar';
 import { MaintenanceBriefingGate } from '../src/components/MaintenanceBriefingGate';
-import { bootstrapDatabase } from '../src/db/client';
+import { ToastProvider } from '../src/components/ui/Toast';
 import { RepositoryProvider } from '../src/data/repository-context';
+import { bootstrapDatabase } from '../src/db/client';
 import { loadThemePreference, ThemeProvider } from '../src/theme/theme-context';
 import { useThemeColors } from '../src/theme/useThemeColors';
 
@@ -48,46 +50,37 @@ export default function RootLayout() {
       <ThemeProvider initialPreference={startup.themePreference}>
         <QueryClientProvider client={queryClient}>
           <RepositoryProvider>
-            {/* "auto" reads the app's color scheme, which the theme
-                preference drives through NativeWind. */}
-            <StatusBar style="auto" />
-            <Stack
-              screenOptions={{
-                headerTitleAlign: 'center',
-                headerStyle: { backgroundColor: colors.surface },
-                headerTintColor: colors.foreground,
-                contentStyle: { backgroundColor: colors.background },
-              }}
-            >
-              <Stack.Screen name="index" options={{ headerShown: false }} />
-              <Stack.Screen name="calendrier" options={{ title: 'Calendrier' }} />
-              <Stack.Screen name="vehicles/index" options={{ title: 'Ma flotte' }} />
-              <Stack.Screen
-                name="vehicles/new"
-                options={{ title: 'Ajouter un véhicule', presentation: 'modal' }}
-              />
-              <Stack.Screen name="vehicles/[vehicleId]/index" options={{ title: 'Véhicule' }} />
-              <Stack.Screen
-                name="vehicles/[vehicleId]/edit"
-                options={{ title: 'Modifier le véhicule' }}
-              />
-              <Stack.Screen
-                name="vehicles/[vehicleId]/entretiens/planifier"
-                options={{ title: 'Planifier un entretien', presentation: 'modal' }}
-              />
-              <Stack.Screen
-                name="vehicles/[vehicleId]/maintenance/new"
-                options={{ title: 'Ajouter un entretien', presentation: 'modal' }}
-              />
-              <Stack.Screen
-                name="vehicles/[vehicleId]/maintenance/[recordId]/edit"
-                options={{ title: "Modifier l'entretien" }}
-              />
-              <Stack.Screen name="sauvegarde" options={{ title: 'Réglages' }} />
-            </Stack>
-            {/* Outside the Stack: the summary is about the whole fleet,
-                not about whichever screen the app happened to open on. */}
-            <MaintenanceBriefingGate />
+            <ToastProvider>
+              {/* "auto" reads the app's color scheme, which the theme
+                  preference drives through NativeWind. */}
+              <StatusBar style="auto" />
+              {/* Every screen draws its own header — the maquette's are
+                  part of the content (a rounded surface bleeding under
+                  the status bar on a vehicle sheet, a plain title
+                  elsewhere), which a stack header cannot express. */}
+              <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: colors.background },
+                  }}
+                >
+                  <Stack.Screen name="vehicles/new" options={{ presentation: 'modal' }} />
+                  <Stack.Screen
+                    name="vehicles/[vehicleId]/maintenance/new"
+                    options={{ presentation: 'modal' }}
+                  />
+                  <Stack.Screen
+                    name="vehicles/[vehicleId]/entretiens/planifier"
+                    options={{ presentation: 'modal' }}
+                  />
+                </Stack>
+              </SafeAreaView>
+              <AppTabBar />
+              {/* Outside the stack: the summary is about the whole fleet,
+                  not about whichever screen the app happened to open on. */}
+              <MaintenanceBriefingGate />
+            </ToastProvider>
           </RepositoryProvider>
         </QueryClientProvider>
       </ThemeProvider>

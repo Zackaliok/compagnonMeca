@@ -70,3 +70,5 @@ Un hook pre-commit (Husky + lint-staged) relance automatiquement ESLint/Prettier
 - **Score santé** par véhicule et pour la flotte — non pas « est-ce un bon véhicule ? » mais « est-ce que quelque chose attend ? ».
 
 Pas de notification hors application (ni push mobile, ni notification navigateur) : les rappels sont dans l'application. Voir [ADR 0007](docs/adr/0007-maintenance-milestones-vs-planned-entretiens.md) pour ce choix et le reste des décisions de la v2, et [docs/adr/](docs/adr/) pour ce qui a été volontairement laissé de côté pour plus tard.
+
+**Identité visuelle mobile** : l'app mobile suit sa propre maquette — neutres chauds, accent orange, barre d'onglets, silhouettes de véhicules, ajout en trois étapes. Elle tourne sur les mêmes noms de tokens sémantiques que le web, avec d'autres valeurs ; le web garde son apparence actuelle. Voir [ADR 0008](docs/adr/0008-mobile-owns-its-palette.md) et [apps/mobile](apps/mobile/README.md).

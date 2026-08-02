@@ -18,6 +18,17 @@ export const vehicles = sqliteTable('vehicles', {
   currentMileage: real('current_mileage').notNull(),
   photoUri: text('photo_uri'),
   notes: text('notes'),
+  engine: text('engine'),
+  oilGrade: text('oil_grade'),
+  insuranceUntil: text('insurance_until'),
+  // JSON-serialized like `maintenance_records.attachments`: a handful of
+  // strings per vehicle, never queried on their own. The default matters
+  // — SQLite refuses to add a NOT NULL column without one to a table that
+  // already has rows, which is every existing install.
+  disabledRuleKeys: text('disabled_rule_keys', { mode: 'json' })
+    .notNull()
+    .$type<string[]>()
+    .default([]),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 });

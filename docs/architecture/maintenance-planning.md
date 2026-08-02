@@ -47,7 +47,7 @@ Le même appel est rejoué après chaque écriture qui change ses entrées (`use
 
 ## Comment une date est calculée
 
-`suggestMaintenance()` projette une occurrence de **chaque** règle applicable au type de véhicule, puis `planMilestones()` ne garde que celles qui tombent dans l'horizon (ou qui sont déjà en retard).
+`suggestMaintenance()` projette une occurrence de **chaque** règle applicable au type de véhicule, puis `planMilestones()` écarte les règles coupées pour ce véhicule (`disabledRuleKeys`, choisies à l'ajout) et ne garde que celles qui tombent dans l'horizon — ou qui sont déjà en retard. Une règle coupée est traitée exactement comme une règle que le catalogue n'aurait jamais eue : rien n'est projeté, et ce qu'elle avait déjà produit est supprimé.
 
 | Entrée                           | Origine                               | Défaut si absent                                                |
 | -------------------------------- | ------------------------------------- | --------------------------------------------------------------- |

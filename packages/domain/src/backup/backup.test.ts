@@ -15,6 +15,7 @@ const sampleVehicle: VehicleInput = {
   make: 'Suzuki',
   model: 'SV650S',
   currentMileage: 32000,
+  disabledRuleKeys: [],
 };
 
 function makeSources(): BackupSources & { attachmentStorage: InMemoryAttachmentStorage } {

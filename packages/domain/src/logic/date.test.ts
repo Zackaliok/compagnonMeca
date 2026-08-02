@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   addDays,
   addMonths,
+  addMonthsToKey,
   daysBetween,
+  daysInMonth,
+  leadingBlankDays,
   formatDayDistance,
   formatIsoDate,
   formatMonth,
@@ -87,6 +90,30 @@ describe('isoDateOf / monthKey / minIsoDate', () => {
 
   it('picks the earlier date', () => {
     expect(minIsoDate('2026-05-10', '2026-04-30')).toBe('2026-04-30');
+  });
+});
+
+describe('month grids', () => {
+  it('counts the days of a month, leap years included', () => {
+    expect(daysInMonth('2026-08')).toBe(31);
+    expect(daysInMonth('2026-02')).toBe(28);
+    expect(daysInMonth('2024-02')).toBe(29);
+    expect(daysInMonth('2026-04')).toBe(30);
+  });
+
+  it('offsets the first day from Monday, not Sunday', () => {
+    // 1 August 2026 is a Saturday: five blanks before it.
+    expect(leadingBlankDays('2026-08')).toBe(5);
+    // 1 June 2026 is a Monday: none.
+    expect(leadingBlankDays('2026-06')).toBe(0);
+    // 1 November 2026 is a Sunday: the last cell of the week, so six.
+    expect(leadingBlankDays('2026-11')).toBe(6);
+  });
+
+  it('steps a month key forwards and backwards across a year', () => {
+    expect(addMonthsToKey('2026-08', 1)).toBe('2026-09');
+    expect(addMonthsToKey('2026-01', -1)).toBe('2025-12');
+    expect(addMonthsToKey('2026-12', 1)).toBe('2027-01');
   });
 });
 

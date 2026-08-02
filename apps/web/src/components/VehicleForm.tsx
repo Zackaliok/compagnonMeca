@@ -147,6 +147,51 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
         )}
       </div>
 
+      <div className="flex gap-4">
+        <div className="flex flex-1 flex-col gap-1">
+          <label htmlFor="engine" className="text-sm font-medium">
+            Motorisation (optionnel)
+          </label>
+          <input
+            id="engine"
+            placeholder="645 cm³ · V-twin"
+            {...register('engine')}
+            className="rounded-md border border-line-strong bg-surface px-3 py-2"
+          />
+        </div>
+
+        <div className="flex flex-1 flex-col gap-1">
+          <label htmlFor="oilGrade" className="text-sm font-medium">
+            Huile (optionnel)
+          </label>
+          <input
+            id="oilGrade"
+            placeholder="10W40"
+            {...register('oilGrade')}
+            className="rounded-md border border-line-strong bg-surface px-3 py-2"
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <label htmlFor="insuranceUntil" className="text-sm font-medium">
+          Assurance valable jusqu&apos;au (optionnel)
+        </label>
+        <input
+          id="insuranceUntil"
+          type="date"
+          // An emptied date input reports '', which fails the AAAA-MM-JJ
+          // schema; absent is what "no date" actually means here.
+          {...register('insuranceUntil', {
+            setValueAs: (value) => (value === '' ? undefined : value),
+          })}
+          className="rounded-md border border-line-strong bg-surface px-3 py-2"
+        />
+        {errors.insuranceUntil && (
+          <p className="text-sm text-danger">{errors.insuranceUntil.message}</p>
+        )}
+      </div>
+
       <div className="flex flex-col gap-1">
         <label htmlFor="photo" className="text-sm font-medium">
           Photo (optionnel)

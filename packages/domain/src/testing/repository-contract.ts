@@ -12,6 +12,7 @@ const sampleVehicle: NewVehicleInput = {
   make: 'Suzuki',
   model: 'SV650S',
   currentMileage: 32000,
+  disabledRuleKeys: [],
 };
 
 /**

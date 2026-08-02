@@ -1,10 +1,12 @@
 import type { PlannedMaintenanceFormValues } from '@compagnon-meca/domain';
 import { plannedMaintenanceFormSchema, todayIsoDate } from '@compagnon-meca/domain';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text } from 'react-native';
 
 import { FormTextField } from './FormTextField';
+import { ScreenHeader } from './ui/ScreenHeader';
 
 export function PlannedMaintenanceForm({
   onSubmit,
@@ -13,6 +15,7 @@ export function PlannedMaintenanceForm({
   onSubmit: (values: PlannedMaintenanceFormValues) => Promise<void>;
   submitLabel: string;
 }) {
+  const router = useRouter();
   const {
     control,
     handleSubmit,
@@ -24,20 +27,21 @@ export function PlannedMaintenanceForm({
 
   return (
     <KeyboardAvoidingView
-      className="flex-1"
+      className="flex-1 bg-background"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
     >
       <ScrollView
-        className="flex-1 bg-background p-4"
-        contentContainerClassName="gap-4 pb-8"
+        contentContainerClassName="gap-4 px-5 pb-10 pt-1"
         keyboardShouldPersistTaps="handled"
       >
+        <ScreenHeader title="Planifier un entretien" onBack={() => router.back()} />
+
         <FormTextField
           control={control}
           name="title"
           label="Intervention"
-          placeholder="Contrôle technique, passage au garage..."
+          placeholder="Contrôle technique, passage au garage…"
           error={errors.title?.message}
         />
 
@@ -65,7 +69,7 @@ export function PlannedMaintenanceForm({
           numberOfLines={3}
         />
 
-        <Text className="text-sm text-foreground-subtle">
+        <Text className="font-mono text-[11px] leading-[16px] text-foreground-faint">
           Un entretien planifié reste à la date que vous choisissez. Il n&apos;est pas repoussé
           automatiquement : passé cette date, il apparaît simplement en retard.
         </Text>
@@ -73,9 +77,9 @@ export function PlannedMaintenanceForm({
         <Pressable
           onPress={handleSubmit(onSubmit)}
           disabled={isSubmitting}
-          className="mt-2 items-center rounded-md bg-accent px-4 py-3"
+          className="mt-1 items-center rounded-xl bg-accent px-4 py-4"
         >
-          <Text className="font-medium text-on-accent">{submitLabel}</Text>
+          <Text className="font-display text-[15px] font-bold text-on-accent">{submitLabel}</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>

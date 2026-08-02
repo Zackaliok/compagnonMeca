@@ -73,6 +73,25 @@ export function monthKey(date: IsoDate): string {
   return date.slice(0, 7);
 }
 
+export function addMonthsToKey(month: string, delta: number): string {
+  return monthKey(addMonths(`${month.slice(0, 7)}-01`, delta));
+}
+
+export function daysInMonth(month: string): number {
+  const [year, monthNumber] = month.split('-').map(Number);
+  return new Date(Date.UTC(year ?? 1970, monthNumber ?? 1, 0)).getUTCDate();
+}
+
+/**
+ * How many blank cells a month grid needs before its first day, counting
+ * from Monday — the week the French calendar starts on, and the one the
+ * maquette's `L M M J V S D` header spells out.
+ */
+export function leadingBlankDays(month: string): number {
+  const sunday0 = new Date(toUtc(`${month.slice(0, 7)}-01`)).getUTCDay();
+  return (sunday0 + 6) % 7;
+}
+
 const dayFormatter = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
   month: 'long',

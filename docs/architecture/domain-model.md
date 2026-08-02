@@ -21,6 +21,10 @@ erDiagram
         number currentMileage
         string photoUri FK "optionnel, référence vers Attachment"
         string notes "optionnel"
+        string engine "optionnel, texte libre : 645 cm³ · V-twin"
+        string oilGrade "optionnel : 10W40"
+        string insuranceUntil "optionnel, AAAA-MM-JJ"
+        string[] disabledRuleKeys "règles de suggestion coupées pour ce véhicule"
         string createdAt
         string updatedAt
     }
@@ -75,4 +79,6 @@ erDiagram
 - **`registration` (immatriculation) est optionnel** : les vélos et autres véhicules non motorisés n'en ont pas.
 - **`MaintenanceReminder` porte deux comportements sous un seul type** : une date choisie par l'utilisateur ne bouge jamais, un jalon projeté glisse d'une semaine à chaque rappel non validé. `kind` est ce qui les sépare, et le reste des champs (`ruleKey`, `anchorRecordId`, `postponedCount`) n'a de sens que pour le second. Voir [ADR 0007](../adr/0007-maintenance-milestones-vs-planned-entretiens.md) et [maintenance-planning.md](maintenance-planning.md).
 - **`anchorRecordId` n'est pas une clé étrangère contrainte** : c'est un témoin. Le moteur compare l'ancre stockée à celle que le calcul produit aujourd'hui ; si elles diffèrent, l'entretien a été fait depuis et le jalon a fini son travail. Un record supprimé fait donc simplement repartir la projection, sans laisser de référence pendante à nettoyer.
+- **`engine` et `oilGrade` sont du texte libre**, pour la même raison que `title` sur un entretien : « 645 cm³ · V-twin », « 2.0 HDi » et « moyeu Nexus 8v » sont tous des réponses légitimes, et aucune forme fermée ne couvre une flotte qui mélange voitures, motos et vélos.
+- **`disabledRuleKeys` coupe une règle de suggestion pour ce véhicule** — un vélo à courroie n'a pas de chaîne à graisser, et se l'entendre rappeler chaque semaine est la meilleure façon de désapprendre à lire les rappels. C'est différent d'ignorer un jalon : ignorer refuse une occurrence et laisse passer la suivante une fois l'entretien enregistré, ceci refuse la règle jusqu'à nouvel ordre. L'écran d'ajout de véhicule ([mobile](../../apps/mobile/README.md)) les présente à la création, avec leurs vrais intervalles.
 - **Un jalon validé n'est pas conservé** : c'est le `MaintenanceRecord` créé qui devient l'historique, et garder les deux ferait compter deux fois le même entretien dans le calendrier.

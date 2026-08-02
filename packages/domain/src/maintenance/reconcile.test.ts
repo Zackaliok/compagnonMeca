@@ -152,6 +152,30 @@ describe('planMilestones', () => {
     expect(plan.toDelete).toEqual(['duplicate']);
   });
 
+  it('projects nothing from a rule the user switched off', () => {
+    const vehicle = makeVehicle({ disabledRuleKeys: ['oil-change'] });
+
+    const plan = planMilestones({ vehicle, records: [], reminders: [], today });
+
+    expect(plan.toCreate.map((item) => item.ruleKey)).not.toContain('oil-change');
+    expect(plan.toCreate.length).toBeGreaterThan(0);
+  });
+
+  it('clears out milestones a rule left behind when it is switched off', () => {
+    const vehicle = makeVehicle();
+    const stored = storedMilestoneFor('oil-change', { vehicle, records: [], today });
+
+    const plan = planMilestones({
+      vehicle: makeVehicle({ disabledRuleKeys: ['oil-change'] }),
+      records: [],
+      reminders: [stored],
+      today,
+    });
+
+    expect(plan.toDelete).toContain(stored.id);
+    expect(plan.toCreate.map((item) => item.ruleKey)).not.toContain('oil-change');
+  });
+
   it('never touches user-planned entretiens', () => {
     const vehicle = makeVehicle();
     const planned = makeReminder({ id: 'planned', kind: 'scheduled', ruleKey: undefined });

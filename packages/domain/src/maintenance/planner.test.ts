@@ -35,6 +35,7 @@ describe('runMaintenancePlanning', () => {
       make: 'Suzuki',
       model: 'SV650S',
       currentMileage: 32000,
+      disabledRuleKeys: [],
     });
 
     const result = await runMaintenancePlanning(sources, { today });
@@ -51,6 +52,7 @@ describe('runMaintenancePlanning', () => {
       make: 'Renault',
       model: 'Clio',
       currentMileage: 90000,
+      disabledRuleKeys: [],
     });
     await runMaintenancePlanning(sources, { today });
     const before = await sources.maintenanceReminderRepository.listAll();
@@ -69,6 +71,7 @@ describe('runMaintenancePlanning', () => {
       make: 'Suzuki',
       model: 'SV650S',
       currentMileage: 60000,
+      disabledRuleKeys: [],
     });
     await sources.maintenanceRecordRepository.create({
       vehicleId: vehicle.id,
@@ -94,6 +97,7 @@ describe('runMaintenancePlanning', () => {
       make: 'Renault',
       model: 'Clio',
       currentMileage: 90000,
+      disabledRuleKeys: [],
     });
     // Seeded rather than created, so it carries a createdAt from before
     // its due date — a milestone the app has been showing for a while.
@@ -133,6 +137,7 @@ describe('runMaintenancePlanning', () => {
       make: 'Suzuki',
       model: 'SV650S',
       currentMileage: 32000,
+      disabledRuleKeys: [],
     });
     await runMaintenancePlanning(sources, { today });
     const before = (await sources.maintenanceReminderRepository.listAll()).find(
@@ -162,6 +167,7 @@ describe('runMaintenancePlanning', () => {
       make: 'Renault',
       model: 'Clio',
       currentMileage: 90000,
+      disabledRuleKeys: [],
     });
     const planned = await sources.maintenanceReminderRepository.create({
       vehicleId: vehicle.id,

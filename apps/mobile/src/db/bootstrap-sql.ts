@@ -4,9 +4,18 @@
  * `bootstrap-sql.test.ts` can run it against a plain SQLite database and
  * check it still describes the same schema as the generated migrations.
  *
- * Everything here is idempotent and additive. See `client.ts` for why the
- * app doesn't run the migration files themselves, and for the day that
- * stops being good enough.
+ * See `client.ts` for why the app doesn't run the migration files
+ * themselves, and for the day that stops being good enough.
+ */
+
+/**
+ * Tables, created only when absent. Safe to re-run; never alters anything.
+ *
+ * Columns added after a table first shipped are listed *last*, after
+ * `created_at`/`updated_at`, because that is where `ALTER TABLE ADD
+ * COLUMN` puts them — and a fresh install has to end up with the same
+ * schema as an upgraded one, down to the column order, or the test below
+ * can't tell a real drift from a cosmetic one.
  */
 export const BOOTSTRAP_SQL = `
   CREATE TABLE IF NOT EXISTS vehicles (
@@ -21,7 +30,11 @@ export const BOOTSTRAP_SQL = `
     photo_uri text,
     notes text,
     created_at text NOT NULL,
-    updated_at text NOT NULL
+    updated_at text NOT NULL,
+    engine text,
+    oil_grade text,
+    insurance_until text,
+    disabled_rule_keys text DEFAULT '[]' NOT NULL
   );
   CREATE TABLE IF NOT EXISTS maintenance_records (
     id text PRIMARY KEY NOT NULL,
@@ -58,3 +71,27 @@ export const BOOTSTRAP_SQL = `
   CREATE INDEX IF NOT EXISTS maintenance_reminders_due_date_idx
     ON maintenance_reminders (due_date);
 `;
+
+/**
+ * Columns added to a table that already existed on someone's phone.
+ *
+ * `CREATE TABLE IF NOT EXISTS` above does nothing to a table that is
+ * already there, so a column added later never reaches an existing
+ * install — the app would query a column SQLite has never heard of. And
+ * SQLite has no `ADD COLUMN IF NOT EXISTS`, so the caller reads
+ * `PRAGMA table_info` and applies only what's missing.
+ *
+ * Each entry has to carry a DEFAULT if it is NOT NULL: adding a NOT NULL
+ * column with no default to a table holding rows is an error, and that
+ * table holds the user's whole garage.
+ */
+export const ADDED_COLUMNS: readonly { table: string; column: string; definition: string }[] = [
+  { table: 'vehicles', column: 'engine', definition: 'text' },
+  { table: 'vehicles', column: 'oil_grade', definition: 'text' },
+  { table: 'vehicles', column: 'insurance_until', definition: 'text' },
+  {
+    table: 'vehicles',
+    column: 'disabled_rule_keys',
+    definition: "text DEFAULT '[]' NOT NULL",
+  },
+];
