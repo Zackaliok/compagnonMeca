@@ -13,9 +13,16 @@ export const spacing = {
   16: '64px',
 } as const;
 
+/**
+ * Softer and larger than Tailwind's own scale — the maquette is all pills
+ * and rounded cards, and a 4px corner in the middle of it reads as a bug.
+ */
 export const radii = {
-  sm: '4px',
-  md: '8px',
-  lg: '12px',
+  sm: '8px',
+  md: '12px',
+  lg: '16px',
+  xl: '20px',
+  '2xl': '24px',
+  '3xl': '30px',
   full: '9999px',
 } as const;

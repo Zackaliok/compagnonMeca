@@ -4,7 +4,9 @@ import type { Attachment } from '@compagnon-meca/domain';
 import { INVOICE_MIME_TYPE, isPdfFile } from '@compagnon-meca/domain';
 import { useRef, useState } from 'react';
 
+import { Icon } from '@/components/ui/Icon';
 import { useRepositories } from '@/data/repository-context';
+import { buttonStyles, fieldStyles } from '@/lib/ui';
 
 export interface InvoiceFieldProps {
   invoice: Attachment | undefined;
@@ -49,8 +51,8 @@ export function InvoiceField({ invoice, onChange }: InvoiceFieldProps) {
   }
 
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-sm font-medium">Facture PDF (optionnel)</span>
+    <div className="flex flex-col gap-2.5">
+      <span className={fieldStyles.label}>Facture PDF (optionnel)</span>
       <input
         ref={inputRef}
         type="file"
@@ -59,18 +61,29 @@ export function InvoiceField({ invoice, onChange }: InvoiceFieldProps) {
         className="hidden"
       />
 
-      {invoice && (
-        <p className="text-sm text-foreground-muted">
-          Facture jointe : <span className="font-medium">{invoice.fileName ?? 'facture.pdf'}</span>
-        </p>
-      )}
+      <div className="flex flex-wrap items-center gap-3 rounded-lg bg-surface-muted p-4">
+        <span className="grid h-10 w-10 flex-none place-items-center rounded-md bg-surface text-accent">
+          <Icon name="invoice" size={16} />
+        </span>
 
-      <div className="flex gap-3">
+        <p className="min-w-0 flex-1 truncate font-sans text-[13px] text-foreground-muted">
+          {invoice ? (
+            <>
+              Facture jointe :{' '}
+              <span className="font-semibold text-foreground">
+                {invoice.fileName ?? 'facture.pdf'}
+              </span>
+            </>
+          ) : (
+            'Aucune facture jointe.'
+          )}
+        </p>
+
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={saving}
-          className="self-start rounded-md border border-line-strong px-3 py-2 text-sm font-medium disabled:opacity-50"
+          className={buttonStyles.secondary}
         >
           {saving ? 'Enregistrement…' : invoice ? 'Remplacer la facture' : 'Joindre une facture'}
         </button>
@@ -78,15 +91,15 @@ export function InvoiceField({ invoice, onChange }: InvoiceFieldProps) {
           <button
             type="button"
             onClick={() => onChange(undefined)}
-            className="self-start px-1 py-2 text-sm text-danger hover:underline"
+            className="font-sans text-xs font-semibold text-danger hover:underline"
           >
             Retirer
           </button>
         )}
       </div>
 
-      {error && <p className="text-sm text-danger">{error}</p>}
-      <p className="text-sm text-foreground-subtle">
+      {error && <p className={fieldStyles.error}>{error}</p>}
+      <p className="font-sans text-xs leading-relaxed text-foreground-subtle">
         La facture reste sur cet appareil : elle n&apos;est pas incluse dans la sauvegarde JSON ni
         dans le carnet CSV.
       </p>

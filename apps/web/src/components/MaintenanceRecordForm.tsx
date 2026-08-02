@@ -6,6 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { InvoiceField } from '@/components/InvoiceField';
+import { Field } from '@/components/ui/Field';
+import { buttonStyles, fieldStyles } from '@/lib/ui';
 
 export interface MaintenanceRecordFormProps {
   vehicleId: string;
@@ -46,79 +48,59 @@ export function MaintenanceRecordForm({
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="flex flex-col gap-4 max-w-lg"
+      className="flex flex-col gap-5"
       aria-label="Formulaire d'entretien"
     >
-      <div className="flex flex-col gap-1">
-        <label htmlFor="title" className="text-sm font-medium">
-          Intervention
-        </label>
+      <Field id="title" label="Intervention" error={errors.title?.message}>
         <input
           id="title"
           placeholder="Vidange, plaquettes de frein..."
           {...register('title')}
-          className="rounded-md border border-line-strong bg-surface px-3 py-2"
+          className={`${fieldStyles.input} font-sans`}
         />
-        {errors.title && <p className="text-sm text-danger">{errors.title.message}</p>}
-      </div>
+      </Field>
 
-      <div className="flex gap-4">
-        <div className="flex flex-1 flex-col gap-1">
-          <label htmlFor="date" className="text-sm font-medium">
-            Date
-          </label>
-          <input
-            id="date"
-            type="date"
-            {...register('date')}
-            className="rounded-md border border-line-strong bg-surface px-3 py-2"
-          />
-          {errors.date && <p className="text-sm text-danger">{errors.date.message}</p>}
-        </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field id="date" label="Date" error={errors.date?.message}>
+          <input id="date" type="date" {...register('date')} className={fieldStyles.input} />
+        </Field>
 
-        <div className="flex flex-1 flex-col gap-1">
-          <label htmlFor="mileageAtService" className="text-sm font-medium">
-            Kilométrage
-          </label>
+        <Field
+          id="mileageAtService"
+          label="Kilométrage"
+          error={errors.mileageAtService?.message}
+          suffix="km"
+        >
           <input
             id="mileageAtService"
             type="number"
             {...register('mileageAtService', { valueAsNumber: true })}
-            className="rounded-md border border-line-strong bg-surface px-3 py-2"
+            className={fieldStyles.input}
           />
-          {errors.mileageAtService && (
-            <p className="text-sm text-danger">{errors.mileageAtService.message}</p>
-          )}
-        </div>
+        </Field>
+
+        <Field id="cost" label="Coût en € (optionnel)" error={errors.cost?.message}>
+          <input
+            id="cost"
+            type="number"
+            step="0.01"
+            {...register('cost', {
+              setValueAs: (value) => (value === '' ? undefined : Number(value)),
+            })}
+            className={fieldStyles.input}
+          />
+        </Field>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="cost" className="text-sm font-medium">
-          Coût en € (optionnel)
-        </label>
-        <input
-          id="cost"
-          type="number"
-          step="0.01"
-          {...register('cost', {
-            setValueAs: (value) => (value === '' ? undefined : Number(value)),
-          })}
-          className="rounded-md border border-line-strong bg-surface px-3 py-2"
-        />
-        {errors.cost && <p className="text-sm text-danger">{errors.cost.message}</p>}
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <label htmlFor="description" className="text-sm font-medium">
-          Notes (optionnel)
-        </label>
+      <Field id="description" label="Pièces & notes (optionnel)">
         <textarea
           id="description"
-          {...register('description')}
           rows={3}
-          className="rounded-md border border-line-strong bg-surface px-3 py-2"
+          placeholder="Motul 7100 10W40, filtre HF138, joint de vidange neuf…"
+          {...register('description')}
+          className={fieldStyles.textarea}
         />
-      </div>
+      </Field>
 
       <InvoiceField
         invoice={getInvoice({ attachments })}
@@ -130,7 +112,7 @@ export function MaintenanceRecordForm({
       <button
         type="submit"
         disabled={isSubmitting}
-        className="mt-2 rounded-md bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-50"
+        className={`${buttonStyles.primary} h-12 self-start px-7`}
       >
         {submitLabel}
       </button>

@@ -1,7 +1,7 @@
 'use client';
 
 import type { CalendarEntry, Vehicle } from '@compagnon-meca/domain';
-import { formatCost } from '@compagnon-meca/domain';
+import { formatCost, formatDayDistance } from '@compagnon-meca/domain';
 import Link from 'next/link';
 
 import {
@@ -10,10 +10,11 @@ import {
   useDismissReminder,
 } from '@/hooks/useMaintenanceReminders';
 import { describeEntryTiming, entryKindLabels, statusStyles } from '@/lib/maintenance-presentation';
+import { buttonStyles } from '@/lib/ui';
 
 /**
- * One line of the calendrier: a past entretien, or one still to do with
- * what can be done about it.
+ * One rappel with everything that can be done about it: a past entretien,
+ * or one still to do.
  *
  * The two ways of validating are both offered on purpose. "C'est fait"
  * writes a minimal record straight away, because the common case is an
@@ -55,38 +56,62 @@ export function MaintenanceEntryCard({
   }
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-line p-3 sm:flex-row sm:items-start sm:justify-between">
-      <div className="flex flex-col items-start gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${style.badge}`}>
+    <li
+      className={`flex flex-col gap-4 rounded-lg border bg-surface p-5 lg:flex-row lg:items-center ${
+        entry.status === 'overdue' ? 'border-accent' : 'border-line'
+      } ${busy ? 'opacity-50' : ''}`}
+    >
+      <span className="grid h-11 w-11 flex-none place-items-center rounded-md bg-surface-muted">
+        <span aria-hidden className={`h-3 w-3 rounded-full ${style.fill}`} />
+      </span>
+
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span
+            className={`rounded-sm px-2 py-1 font-mono text-[10px] font-semibold uppercase leading-none tracking-[0.08em] ${style.badge}`}
+          >
             {style.label}
           </span>
-          <span className="font-medium">{entry.title}</span>
+          <span
+            className={`font-sans text-sm leading-tight text-foreground ${
+              entry.status === 'overdue' ? 'font-bold' : 'font-semibold'
+            }`}
+          >
+            {entry.title}
+          </span>
         </div>
 
-        <p className="text-sm text-foreground-subtle">{describeEntryTiming(entry)}</p>
-
-        <p className="text-xs text-foreground-faint">
-          {entryKindLabels[entry.kind]}
+        <p className="font-mono text-[11px] leading-snug text-foreground-subtle">
           {showVehicle && vehicle
-            ? ` · ${vehicle.nickname || `${vehicle.make} ${vehicle.model}`}`
+            ? `${vehicle.nickname || `${vehicle.make} ${vehicle.model}`} · `
             : ''}
+          {describeEntryTiming(entry)}
+        </p>
+
+        <p className="font-mono text-[10.5px] leading-none text-foreground-faint">
+          {entryKindLabels[entry.kind]}
           {entry.record?.cost != null ? ` · ${formatCost(entry.record.cost)}` : ''}
         </p>
 
         {entry.reminder?.description && (
-          <p className="text-sm text-foreground-muted">{entry.reminder.description}</p>
+          <p className="font-sans text-[13px] text-foreground-muted">
+            {entry.reminder.description}
+          </p>
         )}
         {entry.record?.description && (
-          <p className="text-sm text-foreground-muted">{entry.record.description}</p>
+          <p className="font-sans text-[13px] text-foreground-muted">{entry.record.description}</p>
         )}
       </div>
 
-      <div className="flex shrink-0 flex-wrap gap-3 text-sm">
+      <div className="flex flex-none flex-wrap items-center gap-4">
+        <span className="font-mono text-[10.5px] leading-none text-foreground-subtle">
+          {formatDayDistance(entry.daysFromToday)}
+        </span>
+
         {entry.kind === 'record' && (
           <Link
             href={`/vehicles/${entry.vehicleId}/maintenance/${entry.id}/edit`}
-            className="text-accent hover:underline"
+            className={buttonStyles.link}
           >
             Modifier
           </Link>
@@ -98,7 +123,7 @@ export function MaintenanceEntryCard({
               type="button"
               onClick={handleComplete}
               disabled={busy || !vehicle}
-              className="text-accent hover:underline disabled:opacity-50"
+              className={buttonStyles.link}
             >
               C&apos;est fait
             </button>
@@ -109,7 +134,7 @@ export function MaintenanceEntryCard({
                 intervention: entry.title,
                 rappel: entry.reminder.id,
               })}`}
-              className="text-accent hover:underline"
+              className={buttonStyles.link}
             >
               Enregistrer…
             </Link>
@@ -118,7 +143,7 @@ export function MaintenanceEntryCard({
                 type="button"
                 onClick={handleDismiss}
                 disabled={busy}
-                className="text-foreground-subtle hover:underline disabled:opacity-50"
+                className="font-sans text-xs font-semibold text-foreground-subtle hover:underline disabled:opacity-50"
               >
                 Ignorer
               </button>
@@ -127,7 +152,7 @@ export function MaintenanceEntryCard({
                 type="button"
                 onClick={() => remove.mutate(entry.id)}
                 disabled={busy}
-                className="text-danger hover:underline disabled:opacity-50"
+                className="font-sans text-xs font-semibold text-danger hover:underline disabled:opacity-50"
               >
                 Supprimer
               </button>

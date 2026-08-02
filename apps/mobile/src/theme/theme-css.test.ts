@@ -1,14 +1,10 @@
 import { createRequire } from 'node:module';
 
+import { semanticColors } from '@compagnon-meca/design-tokens';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const configPath = require.resolve('../../tailwind.config.js');
-// Required rather than imported: this suite also loads the Tailwind config
-// the way Metro does, and both come from the same CommonJS module.
-const { palette } = require('../../theme.config.js') as {
-  palette: Record<'light' | 'dark', Record<string, string>>;
-};
 
 /**
  * Compiles the app's real Tailwind config the way Metro does and asks
@@ -18,13 +14,13 @@ const { palette } = require('../../theme.config.js') as {
  * `.dark:root` variables are dropped, nothing errors, every class keeps
  * working, and the app simply stays light forever. It happened once —
  * NativeWind's preset was listed second, so its `darkMode` marker landed
- * *after* our variables in the stylesheet, and the compiler was still
- * assuming `media` when it read them.
+ * *after* the color variables in the stylesheet, and the compiler was
+ * still assuming `media` when it read them.
  *
- * It now also pins which palette wins. Three presets declare `--cm-*`
- * variables in a row and only the last one is meant to survive; getting
- * that order wrong would ship the shared web palette on mobile, which
- * looks deliberate enough that nobody would file it as a bug.
+ * It also checks that *every* semantic token of the shared package
+ * reaches the runtime in both schemes: the config loads the hand-written
+ * CommonJS mirror, so a token added to the TypeScript source alone would
+ * otherwise go missing here without a word.
  */
 let compiled: {
   flags: Record<string, string>;
@@ -70,10 +66,10 @@ describe('mobile theme stylesheet', () => {
     expect(compiled.flags.darkMode).toBe('class dark');
   });
 
-  it('ships both schemes of the mobile palette, not the shared one', () => {
+  it('ships both schemes of every semantic token', () => {
     const rootVariables = compiled.rootVariables ?? {};
 
-    for (const [name, lightValue] of Object.entries(palette.light)) {
+    for (const [name, lightValue] of Object.entries(semanticColors.light)) {
       const shipped = rootVariables[`--cm-${name}`];
       expect(shipped, `--cm-${name} is missing`).toBeDefined();
       expect(
@@ -81,7 +77,7 @@ describe('mobile theme stylesheet', () => {
         `--cm-${name}`,
       ).toEqual({
         light: canonical(lightValue),
-        dark: canonical(palette.dark[name] ?? ''),
+        dark: canonical(semanticColors.dark[name as keyof typeof semanticColors.dark] ?? ''),
       });
     }
   });

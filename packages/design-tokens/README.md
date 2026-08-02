@@ -4,7 +4,7 @@ Couleurs, espacements et typographie partagés entre `apps/web` et `apps/mobile`
 
 ```
 src/
-├── colors.ts            Palette brute (les rampes primary/neutral/success…)
+├── colors.ts            Palette brute (les rampes sand/ember/success…)
 ├── semantic-colors.ts    À quoi sert chaque couleur, en clair et en sombre
 ├── theme-preference.ts    Le choix de thème de l'utilisateur (type + clé de stockage)
 ├── spacing.ts
@@ -17,7 +17,9 @@ tailwind-preset.cjs         Miroir CommonJS du preset, pour apps/mobile (voir pl
 
 Les écrans n'écrivent jamais `bg-white` ou `text-neutral-500`, mais `bg-surface` et `text-foreground-subtle`. Chaque token sémantique existe en deux valeurs (`semanticColors.light` / `semanticColors.dark`) ; le preset les déclare comme variables CSS `--cm-*` sur `:root` et `.dark:root`, si bien qu'**une seule classe suffit pour les deux thèmes** — c'est la variable qui change, pas la classe.
 
-Le sombre n'est pas le clair inversé : un accent passe en plus _clair_ (primary-400 et non 600) pour rester lisible sur fond sombre, et `on-accent` bascule vers du presque-noir puisqu'il se pose maintenant sur un bleu clair.
+Le clair n'est pas le sombre inversé : l'accent passe en plus _foncé_ (ember-600 et non ember-500) pour rester lisible sur fond clair, et `on-accent` bascule du presque-noir au blanc, puisqu'il se pose sur un orange saturé dans les deux cas.
+
+Les valeurs sont celles de la maquette — neutres chauds, accent orange. Elles ont d'abord été portées par `apps/mobile` seul ([ADR 0008](../../docs/adr/0008-mobile-owns-its-palette.md)), puis sont revenues ici quand le web a adopté la même identité ([ADR 0009](../../docs/adr/0009-web-adopts-the-maquette.md)). Les deux déplacements n'ont demandé aucun changement d'écran : c'est exactement ce que cette indirection achète.
 
 Pour les rares endroits qui prennent une couleur et pas une classe (en-tête de navigation, `placeholderTextColor` d'un `TextInput`), `apps/mobile` résout les tokens via `useThemeColors()`.
 

@@ -22,7 +22,7 @@ export function MaintenanceBriefingModal({
       // Android's hardware back button has to close it like any dialog.
       onRequestClose={onClose}
     >
-      <View className="flex-1 justify-center bg-neutral-950/60 p-4">
+      <View className="flex-1 justify-center bg-sand-950/60 p-4">
         <View className="max-h-[80%] overflow-hidden rounded-lg border border-line bg-surface">
           <View className="gap-2 border-b border-line p-4">
             <View className="flex-row items-start justify-between gap-3">

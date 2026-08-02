@@ -16,7 +16,7 @@ export function ThemeSwitcher() {
     <div
       role="radiogroup"
       aria-label="Thème"
-      className="flex w-fit gap-1 rounded-md border border-line p-1"
+      className="flex w-fit gap-1 rounded-md bg-surface-muted p-1"
     >
       {THEME_PREFERENCES.map((option) => {
         const selected = option === preference;
@@ -28,8 +28,10 @@ export function ThemeSwitcher() {
             role="radio"
             aria-checked={selected}
             onClick={() => setPreference(option)}
-            className={`rounded-sm px-3 py-1.5 text-sm font-medium ${
-              selected ? 'bg-accent text-on-accent' : 'text-foreground-muted hover:bg-surface-muted'
+            className={`h-9 rounded-sm px-4 font-sans text-[12.5px] font-semibold transition-colors ${
+              selected
+                ? 'bg-surface text-foreground shadow-[0_1px_3px_rgba(0,0,0,0.18)]'
+                : 'text-foreground-subtle hover:text-foreground'
             }`}
           >
             {THEME_PREFERENCE_LABELS[option]}

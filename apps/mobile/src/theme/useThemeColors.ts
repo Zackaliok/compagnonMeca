@@ -1,8 +1,7 @@
+import { semanticColors, type SemanticColorName } from '@compagnon-meca/design-tokens';
 import { useColorScheme } from 'nativewind';
 
-import { palette, type MobileColorName } from '../../theme.config';
-
-export type { MobileColorName } from '../../theme.config';
+export type { SemanticColorName } from '@compagnon-meca/design-tokens';
 
 /**
  * The semantic colors resolved for the scheme currently on screen.
@@ -12,10 +11,11 @@ export type { MobileColorName } from '../../theme.config';
  * value and no class: the stack header, an ActivityIndicator, a
  * TextInput's placeholder, an SVG stroke.
  *
- * Reads apps/mobile/theme.config.js, the same module the Tailwind config
- * loads, so a class and a prop can't disagree about what `accent` is.
+ * Reads `@compagnon-meca/design-tokens`, whose CommonJS mirror the
+ * Tailwind config compiles into the `--cm-*` variables, so a class and a
+ * prop can't disagree about what `accent` is.
  */
-export function useThemeColors(): Record<MobileColorName, string> {
+export function useThemeColors(): Record<SemanticColorName, string> {
   const { colorScheme } = useColorScheme();
-  return palette[colorScheme === 'dark' ? 'dark' : 'light'];
+  return semanticColors[colorScheme === 'dark' ? 'dark' : 'light'];
 }

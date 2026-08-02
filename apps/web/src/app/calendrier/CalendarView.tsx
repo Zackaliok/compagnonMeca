@@ -1,17 +1,21 @@
 'use client';
 
-import { vehicleDisplayName } from '@compagnon-meca/domain';
-import Link from 'next/link';
+import { plural, vehicleDisplayName } from '@compagnon-meca/domain';
 import { useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
 
 import { MaintenanceTimeline } from '@/components/MaintenanceTimeline';
+import { MonthCalendar } from '@/components/MonthCalendar';
+import { VehicleActionButton } from '@/components/NewMaintenanceButton';
+import { Card, FilterPill, SectionLabel } from '@/components/ui/Surface';
 import { useFleetCalendar } from '@/hooks/useFleetBriefing';
+import { useToday } from '@/hooks/useToday';
 import { useVehicles } from '@/hooks/useVehicles';
 
 export function CalendarView() {
   const searchParams = useSearchParams();
   const selectedId = searchParams.get('vehicule') ?? undefined;
+  const today = useToday();
 
   const { data: vehicles } = useVehicles();
   const { entries, isLoading } = useFleetCalendar(selectedId);
@@ -21,88 +25,66 @@ export function CalendarView() {
     [vehicles],
   );
 
-  // The two halves read in opposite directions: what is coming starts
-  // with the most urgent, what is done starts with the most recent.
+  // The calendar shows the whole timeline, past entretiens included; the
+  // panel beside it only carries what is still owed, since that is what
+  // there is anything to do about.
   const todo = entries.filter((entry) => entry.kind !== 'record');
-  const history = entries.filter((entry) => entry.kind === 'record').reverse();
-
-  const selected = selectedId ? vehiclesById.get(selectedId) : undefined;
 
   return (
-    <>
+    <div className="flex flex-col gap-5">
       {vehicles && vehicles.length > 1 && (
-        <nav aria-label="Filtrer par véhicule" className="flex flex-wrap gap-2">
-          <FilterChip href="/calendrier" active={!selectedId} label="Tous les véhicules" />
+        <nav aria-label="Filtrer par véhicule" className="flex flex-wrap gap-2.5">
+          <FilterPill href="/calendrier" active={!selectedId}>
+            Tous les véhicules
+          </FilterPill>
           {vehicles.map((vehicle) => (
-            <FilterChip
+            <FilterPill
               key={vehicle.id}
               href={`/calendrier?vehicule=${vehicle.id}`}
               active={selectedId === vehicle.id}
-              label={vehicleDisplayName(vehicle)}
-            />
+            >
+              {vehicleDisplayName(vehicle)}
+            </FilterPill>
           ))}
         </nav>
       )}
 
-      {isLoading && <p className="text-foreground-subtle">Chargement…</p>}
+      {isLoading && <p className="font-mono text-xs text-foreground-subtle">Chargement…</p>}
 
-      {selected && (
-        <Link
-          href={`/vehicles/${selected.id}/entretiens/planifier`}
-          className="self-start rounded-md bg-accent px-4 py-2 font-medium text-on-accent"
-        >
-          Planifier un entretien
-        </Link>
-      )}
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">
-          À effectuer{todo.length > 0 ? ` (${todo.length})` : ''}
-        </h2>
-        <p className="text-sm text-foreground-subtle">
-          Les entretiens que vous avez planifiés à une date précise, et les jalons suggérés
-          automatiquement — ces derniers glissent d&apos;une semaine à chaque rappel tant
-          qu&apos;ils ne sont pas validés.
-        </p>
-        <MaintenanceTimeline
-          entries={todo}
-          vehiclesById={vehiclesById}
-          showVehicle={!selectedId}
-          emptyMessage="Rien à effectuer pour le moment."
-        />
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">
-          Entretiens passés{history.length > 0 ? ` (${history.length})` : ''}
-        </h2>
-        <MaintenanceTimeline
-          entries={history}
-          vehiclesById={vehiclesById}
-          showVehicle={!selectedId}
-          emptyMessage="Aucun entretien enregistré pour l'instant."
-        />
-      </section>
-
-      {vehicles && vehicles.length === 0 && (
-        <p className="text-foreground-subtle">
+      {vehicles && vehicles.length === 0 ? (
+        <p className="font-sans text-[13.5px] text-foreground-subtle">
           Ajoutez un véhicule pour voir apparaître son calendrier d&apos;entretien.
         </p>
-      )}
-    </>
-  );
-}
+      ) : (
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
+          <Card className="p-6">
+            <MonthCalendar entries={entries} today={today} />
+          </Card>
 
-function FilterChip({ href, active, label }: { href: string; active: boolean; label: string }) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? 'true' : undefined}
-      className={`rounded-full px-3 py-1 text-sm font-medium ${
-        active ? 'bg-accent text-on-accent' : 'border border-line-strong text-foreground-muted'
-      }`}
-    >
-      {label}
-    </Link>
+          <div className="flex flex-col gap-3.5">
+            <div className="flex items-baseline justify-between gap-3 px-1">
+              <SectionLabel>Prochaines échéances</SectionLabel>
+              <span className="font-mono text-[11px] leading-none text-foreground-subtle">
+                {todo.length} active{plural(todo.length)}
+              </span>
+            </div>
+
+            <MaintenanceTimeline
+              entries={todo}
+              vehiclesById={vehiclesById}
+              showVehicle={!selectedId}
+              emptyMessage="Rien à effectuer pour le moment."
+            />
+
+            <VehicleActionButton
+              hrefFor={(vehicleId) => `/vehicles/${vehicleId}/entretiens/planifier`}
+              label="Programmer une échéance"
+              question="Sur quel véhicule ?"
+              className="mt-1 flex h-[52px] items-center justify-center gap-2.5 rounded-lg border-[1.5px] border-dashed border-line font-sans text-[13px] font-semibold text-foreground-subtle transition-colors hover:border-accent hover:text-accent"
+            />
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

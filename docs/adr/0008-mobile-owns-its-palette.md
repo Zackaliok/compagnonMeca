@@ -2,7 +2,7 @@
 
 ## Statut
 
-Accepté
+Remplacé par [0009](0009-web-adopts-the-maquette.md) : le web a adopté la même identité visuelle, et la palette est repartie dans `packages/design-tokens` — exactement la sortie décrite plus bas dans les conséquences. Le raisonnement reste utile pour comprendre pourquoi l'indirection de [0006](0006-theme-semantic-color-tokens.md) a permis les deux mouvements sans toucher un seul écran.
 
 ## Contexte
 

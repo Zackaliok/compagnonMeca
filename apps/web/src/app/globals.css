@@ -21,11 +21,51 @@
   color-scheme: dark;
 }
 
+/*
+ * The maquette's three type roles, loaded by next/font in the layout:
+ * `display` for titles and figures, `sans` for prose, `mono` for every
+ * number the app shows — compteurs, échéances, dates. That last one is
+ * what makes them read as instrument readings rather than as words.
+ */
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-manrope);
+  --font-display: var(--font-space-grotesk);
+  --font-mono: var(--font-jetbrains-mono);
 }
 
 body {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Thin, colorless scrollbars: the maquette's panels scroll a lot, and the
+   platform default draws a grey slab across the warm neutrals. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cm-line-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--cm-line-strong);
+  border-radius: 9px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::selection {
+  background: var(--cm-accent-soft);
+}
+
+/* The date inputs' picker indicator is drawn by the browser in black,
+   which disappears against the dark scheme's surfaces. */
+.dark input[type='date']::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.6;
 }

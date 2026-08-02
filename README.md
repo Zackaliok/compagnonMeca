@@ -64,11 +64,11 @@ Un hook pre-commit (Husky + lint-staged) relance automatiquement ESLint/Prettier
 
 **v2** : rappels d'entretien automatiques et tableau de bord santé.
 
-- **Calendrier** par véhicule ou pour toute la flotte : ce qu'il reste à faire d'un côté, les entretiens passés de l'autre.
+- **Calendrier** par véhicule ou pour toute la flotte : ce qu'il reste à faire d'un côté, les entretiens passés de l'autre. Sur le web, les deux ont chacun leur écran — l'agenda (grille du mois et échéances à venir) et le journal (tout l'historique, filtrable et cherchable).
 - **Deux natures d'entretien à venir.** Un entretien que vous planifiez tombe à la date exacte que vous choisissez et n'en bouge jamais. Un jalon suggéré par l'application est une estimation, déduite des intervalles du type de véhicule et de votre historique : tant qu'il n'est pas validé, il glisse à la semaine suivante et vous le rappelle une fois par semaine.
 - **Résumé au lancement** : une fois par jour au plus, et seulement s'il y a quelque chose à dire, une fenêtre récapitule ce qui attend chaque véhicule.
 - **Score santé** par véhicule et pour la flotte — non pas « est-ce un bon véhicule ? » mais « est-ce que quelque chose attend ? ».
 
 Pas de notification hors application (ni push mobile, ni notification navigateur) : les rappels sont dans l'application. Voir [ADR 0007](docs/adr/0007-maintenance-milestones-vs-planned-entretiens.md) pour ce choix et le reste des décisions de la v2, et [docs/adr/](docs/adr/) pour ce qui a été volontairement laissé de côté pour plus tard.
 
-**Identité visuelle mobile** : l'app mobile suit sa propre maquette — neutres chauds, accent orange, barre d'onglets, silhouettes de véhicules, ajout en trois étapes. Elle tourne sur les mêmes noms de tokens sémantiques que le web, avec d'autres valeurs ; le web garde son apparence actuelle. Voir [ADR 0008](docs/adr/0008-mobile-owns-its-palette.md) et [apps/mobile](apps/mobile/README.md).
+**Identité visuelle** : les deux applications suivent la même maquette — neutres chauds, accent orange, chiffres en monospace, silhouettes de véhicules — chacune dans sa forme. Le mobile a une barre d'onglets et un ajout en trois étapes ; le web une barre latérale permanente, un en-tête par écran et des panneaux à deux colonnes. La palette vit dans `packages/design-tokens` et les écrans ne nomment que des rôles (`bg-surface`), ce qui a permis de la déplacer deux fois sans en toucher un seul. Voir [ADR 0009](docs/adr/0009-web-adopts-the-maquette.md), [apps/web](apps/web/README.md) et [apps/mobile](apps/mobile/README.md).

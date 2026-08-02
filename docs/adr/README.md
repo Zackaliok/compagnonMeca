@@ -9,4 +9,5 @@ Décisions d'architecture prises sur ce projet, dans l'ordre chronologique. Form
 - [0005 — React doit être épinglé identiquement entre web et mobile](0005-monorepo-react-version-pinning.md)
 - [0006 — Thème clair/sombre par tokens sémantiques](0006-theme-semantic-color-tokens.md)
 - [0007 — Jalon glissant vs date planifiée](0007-maintenance-milestones-vs-planned-entretiens.md)
-- [0008 — Le mobile porte ses propres valeurs de couleur](0008-mobile-owns-its-palette.md)
+- [0008 — Le mobile porte ses propres valeurs de couleur](0008-mobile-owns-its-palette.md) _(remplacé par 0009)_
+- [0009 — Le web adopte la maquette, la palette redevient partagée](0009-web-adopts-the-maquette.md)

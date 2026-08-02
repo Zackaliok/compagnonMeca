@@ -11,79 +11,72 @@
  * the two drift apart.
  */
 const colors = {
-  primary: {
-    50: '#eff6ff',
-    100: '#dbeafe',
-    200: '#bfdbfe',
-    300: '#93c5fd',
-    400: '#60a5fa',
-    500: '#3b82f6',
-    600: '#2563eb',
-    700: '#1d4ed8',
-    800: '#1e40af',
-    900: '#1e3a8a',
-  },
-  neutral: {
+  sand: {
     0: '#ffffff',
-    50: '#f8fafc',
-    100: '#f1f5f9',
-    200: '#e2e8f0',
-    300: '#cbd5e1',
-    400: '#94a3b8',
-    500: '#64748b',
-    600: '#475569',
-    700: '#334155',
-    800: '#1e293b',
-    900: '#0f172a',
-    950: '#020617',
+    50: '#fbf7f2',
+    100: '#f6f1ea',
+    200: '#f1e9e0',
+    300: '#e3d8cc',
+    600: '#6b5f55',
+    800: '#272220',
+    900: '#1d1a19',
+    950: '#131111',
   },
-  success: { 50: '#f0fdf4', 400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 950: '#052e16' },
-  warning: { 50: '#fffbeb', 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', 950: '#451a03' },
-  danger: { 50: '#fef2f2', 400: '#f87171', 500: '#ef4444', 600: '#dc2626', 950: '#450a0a' },
+  ember: {
+    400: '#ffb020',
+    500: '#ff8a3d',
+    600: '#e0631a',
+    700: '#b94e10',
+  },
+  success: { 400: '#6fcf97', 600: '#2f9e63' },
+  warning: { 400: '#ffc24d', 600: '#b57a00' },
+  danger: { 400: '#ff6b5a', 600: '#d14733' },
 };
 
 const semanticColors = {
-  light: {
-    background: colors.neutral[0],
-    surface: colors.neutral[0],
-    'surface-muted': colors.neutral[100],
-    line: colors.neutral[200],
-    'line-strong': colors.neutral[300],
-    foreground: colors.neutral[900],
-    'foreground-muted': colors.neutral[600],
-    'foreground-subtle': colors.neutral[500],
-    'foreground-faint': colors.neutral[400],
-    accent: colors.primary[600],
-    'accent-strong': colors.primary[700],
-    'accent-soft': colors.primary[50],
-    'on-accent': colors.neutral[0],
-    danger: colors.danger[600],
-    'danger-soft': colors.danger[50],
-    warning: colors.warning[600],
-    'warning-soft': colors.warning[50],
-    success: colors.success[600],
-    'success-soft': colors.success[50],
-  },
   dark: {
-    background: colors.neutral[950],
-    surface: colors.neutral[900],
-    'surface-muted': colors.neutral[800],
-    line: colors.neutral[800],
-    'line-strong': colors.neutral[700],
-    foreground: colors.neutral[50],
-    'foreground-muted': colors.neutral[300],
-    'foreground-subtle': colors.neutral[400],
-    'foreground-faint': colors.neutral[500],
-    accent: colors.primary[400],
-    'accent-strong': colors.primary[300],
-    'accent-soft': colors.primary[900],
-    'on-accent': colors.neutral[950],
+    background: colors.sand[950],
+    surface: colors.sand[900],
+    'surface-muted': colors.sand[800],
+    'surface-raised': colors.sand[800],
+    line: 'rgba(255,255,255,0.09)',
+    'line-strong': 'rgba(255,255,255,0.16)',
+    foreground: '#f6f1ec',
+    'foreground-muted': 'rgba(246,241,236,0.72)',
+    'foreground-subtle': 'rgba(246,241,236,0.52)',
+    'foreground-faint': 'rgba(246,241,236,0.36)',
+    accent: colors.ember[500],
+    'accent-strong': colors.ember[400],
+    'accent-soft': 'rgba(255,138,61,0.16)',
+    'on-accent': '#241002',
     danger: colors.danger[400],
-    'danger-soft': colors.danger[950],
+    'danger-soft': 'rgba(255,107,90,0.16)',
     warning: colors.warning[400],
-    'warning-soft': colors.warning[950],
+    'warning-soft': 'rgba(255,194,77,0.16)',
     success: colors.success[400],
-    'success-soft': colors.success[950],
+    'success-soft': 'rgba(111,207,151,0.16)',
+  },
+  light: {
+    background: colors.sand[100],
+    surface: colors.sand[0],
+    'surface-muted': colors.sand[200],
+    'surface-raised': colors.sand[200],
+    line: 'rgba(26,21,18,0.10)',
+    'line-strong': 'rgba(26,21,18,0.18)',
+    foreground: '#1a1512',
+    'foreground-muted': 'rgba(26,21,18,0.72)',
+    'foreground-subtle': 'rgba(26,21,18,0.52)',
+    'foreground-faint': 'rgba(26,21,18,0.36)',
+    accent: colors.ember[600],
+    'accent-strong': colors.ember[700],
+    'accent-soft': 'rgba(224,99,26,0.13)',
+    'on-accent': '#ffffff',
+    danger: colors.danger[600],
+    'danger-soft': 'rgba(209,71,51,0.12)',
+    warning: colors.warning[600],
+    'warning-soft': 'rgba(181,122,0,0.14)',
+    success: colors.success[600],
+    'success-soft': 'rgba(47,158,99,0.12)',
   },
 };
 
@@ -101,7 +94,15 @@ const spacing = {
   16: '64px',
 };
 
-const radii = { sm: '4px', md: '8px', lg: '12px', full: '9999px' };
+const radii = {
+  sm: '8px',
+  md: '12px',
+  lg: '16px',
+  xl: '20px',
+  '2xl': '24px',
+  '3xl': '30px',
+  full: '9999px',
+};
 
 const fontSizes = {
   xs: '12px',
@@ -118,12 +119,12 @@ const fontWeights = { regular: '400', medium: '500', semibold: '600', bold: '700
 /** `{ surface: 'var(--cm-surface)', … }` — what `bg-surface` resolves to. */
 function semanticColorReferences() {
   return Object.fromEntries(
-    Object.keys(semanticColors.light).map((name) => [name, `var(--cm-${name})`]),
+    Object.keys(semanticColors.dark).map((name) => [name, `var(--cm-${name})`]),
   );
 }
 
 /**
- * `{ '--cm-surface': '#ffffff', … }` for one scheme.
+ * `{ '--cm-surface': '#1d1a19', … }` for one scheme.
  * @param {'light' | 'dark'} scheme
  */
 function schemeVariables(scheme) {
