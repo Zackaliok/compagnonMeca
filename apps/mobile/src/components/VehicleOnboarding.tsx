@@ -1,6 +1,8 @@
 import type { VehicleInput, VehicleType } from '@compagnon-meca/domain';
 import {
   describeInterval,
+  listBrandLabels,
+  listModels,
   rulesForVehicleType,
   VEHICLE_TYPES,
   vehicleInputSchema,
@@ -14,6 +16,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } fro
 import { vehicleTypeLabels } from '../lib/vehicle-type-labels';
 import { useThemeColors } from '../theme/useThemeColors';
 
+import { FormComboField } from './FormComboField';
 import { FormTextField } from './FormTextField';
 import { PhotoField } from './PhotoField';
 import { Icon } from './ui/Icon';
@@ -65,7 +68,12 @@ export function VehicleOnboarding({
 
   const type = useWatch({ control, name: 'type' }) ?? 'motorcycle';
   const photoUri = useWatch({ control, name: 'photoUri' });
+  const make = useWatch({ control, name: 'make' });
   const rules = useMemo(() => rulesForVehicleType(type), [type]);
+
+  // Only cars and motorcycles have a catalogue — a bicycle or an "autre"
+  // gets empty lists, which turns the combo fields back into plain ones.
+  const catalogKind = type === 'car' || type === 'motorcycle' ? type : undefined;
 
   // Everything is on until the user says otherwise, and changing the type
   // on step 1 starts that list over — the rules aren't the same ones.
@@ -179,18 +187,20 @@ export function VehicleOnboarding({
               title="Sa carte d'identité"
               subtitle="Ces infos servent à calculer le score de santé et les échéances."
             />
-            <FormTextField
+            <FormComboField
               control={control}
               name="make"
               label="Marque"
               placeholder="Suzuki"
+              suggestions={catalogKind ? listBrandLabels(catalogKind) : []}
               error={errors.make?.message}
             />
-            <FormTextField
+            <FormComboField
               control={control}
               name="model"
               label="Modèle"
               placeholder="SV650S"
+              suggestions={catalogKind ? listModels(make, catalogKind) : []}
               error={errors.model?.message}
             />
             <FormTextField

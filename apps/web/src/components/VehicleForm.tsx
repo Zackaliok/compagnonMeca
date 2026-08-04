@@ -1,7 +1,12 @@
 'use client';
 
 import type { Vehicle, VehicleInput } from '@compagnon-meca/domain';
-import { VEHICLE_TYPES, vehicleInputSchema } from '@compagnon-meca/domain';
+import {
+  VEHICLE_TYPES,
+  listBrandLabels,
+  listModels,
+  vehicleInputSchema,
+} from '@compagnon-meca/domain';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -43,6 +48,15 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
   // useWatch rather than the form's watch(): the latter can't be
   // memoized, which opts the whole component out of the React Compiler.
   const type = useWatch({ control, name: 'type' }) ?? 'car';
+  const make = useWatch({ control, name: 'make' });
+
+  // Only cars and motorcycles have a catalogue; a bicycle or an "autre" gets
+  // no <datalist> at all, which leaves both fields exactly as they were
+  // before it existed. The suggestions never constrain: the inputs stay
+  // plain text inputs, so a Ural side-car still goes in fine.
+  const catalogKind = type === 'car' || type === 'motorcycle' ? type : undefined;
+  const brandSuggestions = catalogKind ? listBrandLabels(catalogKind) : [];
+  const modelSuggestions = catalogKind ? listModels(make, catalogKind) : [];
 
   async function handlePhotoChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -75,11 +89,35 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="make" label="Marque" error={errors.make?.message}>
-          <input id="make" {...register('make')} className={`${fieldStyles.input} font-sans`} />
+          <input
+            id="make"
+            list={brandSuggestions.length > 0 ? 'make-suggestions' : undefined}
+            {...register('make')}
+            className={`${fieldStyles.input} font-sans`}
+          />
+          {brandSuggestions.length > 0 && (
+            <datalist id="make-suggestions">
+              {brandSuggestions.map((label) => (
+                <option key={label} value={label} />
+              ))}
+            </datalist>
+          )}
         </Field>
 
         <Field id="model" label="Modèle" error={errors.model?.message}>
-          <input id="model" {...register('model')} className={`${fieldStyles.input} font-sans`} />
+          <input
+            id="model"
+            list={modelSuggestions.length > 0 ? 'model-suggestions' : undefined}
+            {...register('model')}
+            className={`${fieldStyles.input} font-sans`}
+          />
+          {modelSuggestions.length > 0 && (
+            <datalist id="model-suggestions">
+              {modelSuggestions.map((label) => (
+                <option key={label} value={label} />
+              ))}
+            </datalist>
+          )}
         </Field>
       </div>
 

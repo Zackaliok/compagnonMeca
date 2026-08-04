@@ -1,10 +1,12 @@
 'use client';
 
 import {
+  buildSpecSheet,
   formatCost,
   formatIsoDate,
   formatMileage,
   vehicleDisplayName,
+  type SpecSheetRow,
   type Vehicle,
 } from '@compagnon-meca/domain';
 import Link from 'next/link';
@@ -73,6 +75,7 @@ export default function VehicleDetailPage() {
   }
 
   const next = health?.next;
+  const specSheet = buildSpecSheet(vehicle);
 
   return (
     <Page
@@ -163,6 +166,28 @@ export default function VehicleDetailPage() {
                   {vehicle.notes}
                 </p>
               )}
+            </Card>
+
+            <Card className="flex flex-col gap-5 p-6">
+              <h2 className="font-display text-[15px] font-bold leading-none">Fiche technique</h2>
+
+              <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+                <SpecSheetColumn title="Ce véhicule" rows={specSheet.identity} />
+
+                <div className="flex min-w-0 flex-col gap-2">
+                  <SpecSheetColumn
+                    title="Le modèle"
+                    rows={specSheet.manufacturer}
+                    empty="Le registre européen n'a rien de constant à dire sur ce modèle : chez la plupart des voitures, un même nom couvre trop de motorisations pour qu'une valeur soit vraie."
+                  />
+                  {specSheet.manufacturer.length > 0 && (
+                    <p className="font-mono text-[10px] leading-[15px] text-foreground-faint">
+                      Source : registre néerlandais d&apos;immatriculation (RDW, open data). Valeurs
+                      communes à tous les exemplaires du modèle, pas relevées sur le vôtre.
+                    </p>
+                  )}
+                </div>
+              </div>
             </Card>
 
             <Card className="flex flex-col gap-4 p-6">
@@ -289,6 +314,47 @@ export default function VehicleDetailPage() {
         </div>
       </div>
     </Page>
+  );
+}
+
+/**
+ * One half of the fiche technique. The two halves are labelled rather than
+ * merged: "ce véhicule" is what the user typed and can fix from the form,
+ * "le modèle" is what the register says about every example of it.
+ */
+function SpecSheetColumn({
+  title,
+  rows,
+  empty,
+}: {
+  title: string;
+  rows: SpecSheetRow[];
+  empty?: string;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2.5">
+      <h3 className="font-mono text-[9px] uppercase leading-none tracking-[0.1em] text-foreground-subtle">
+        {title}
+      </h3>
+
+      {rows.length === 0 && empty ? (
+        <p className="font-sans text-[13px] leading-relaxed text-foreground-subtle">{empty}</p>
+      ) : (
+        <dl className="flex flex-col">
+          {rows.map((row) => (
+            <div
+              key={row.label}
+              className="flex items-baseline justify-between gap-4 border-b border-line py-2 last:border-b-0"
+            >
+              <dt className="font-sans text-[13px] text-foreground-subtle">{row.label}</dt>
+              <dd className="text-right font-sans text-[13px] font-semibold text-foreground">
+                {row.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }
 

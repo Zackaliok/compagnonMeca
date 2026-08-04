@@ -37,6 +37,10 @@ pnpm-debug.log*
 # testing
 coverage/
 
+# proposition brute de scripts/build-vehicle-catalog.mjs, à relire puis recopier
+# à la main dans packages/domain/src/catalog/ — jamais committée telle quelle
+.catalog-draft/
+
 # native
 *.orig.*
 *.jks

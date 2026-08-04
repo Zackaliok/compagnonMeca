@@ -17,6 +17,8 @@ export * from './repositories/vehicle-repository';
 
 export * from './attachments';
 
+export * from './catalog';
+
 export * from './logic/aggregate';
 export * from './logic/date';
 export * from './logic/format';

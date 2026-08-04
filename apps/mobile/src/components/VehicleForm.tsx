@@ -1,5 +1,10 @@
 import type { Vehicle, VehicleInput } from '@compagnon-meca/domain';
-import { VEHICLE_TYPES, vehicleInputSchema } from '@compagnon-meca/domain';
+import {
+  listBrandLabels,
+  listModels,
+  VEHICLE_TYPES,
+  vehicleInputSchema,
+} from '@compagnon-meca/domain';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useForm, useWatch } from 'react-hook-form';
@@ -7,6 +12,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } fro
 
 import { vehicleTypeLabels } from '../lib/vehicle-type-labels';
 
+import { FormComboField } from './FormComboField';
 import { FormTextField } from './FormTextField';
 import { PhotoField } from './PhotoField';
 import { ChipButton } from './ui/Chip';
@@ -41,6 +47,11 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel, title }: Veh
 
   const type = useWatch({ control, name: 'type' });
   const photoUri = useWatch({ control, name: 'photoUri' });
+  const make = useWatch({ control, name: 'make' });
+
+  // Only cars and motorcycles have a catalogue — a bicycle or an "autre"
+  // gets empty lists, which turns the combo fields back into plain ones.
+  const catalogKind = type === 'car' || type === 'motorcycle' ? type : undefined;
 
   return (
     <KeyboardAvoidingView
@@ -70,18 +81,20 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel, title }: Veh
 
         <View className="flex-row gap-2.5">
           <View className="flex-1">
-            <FormTextField
+            <FormComboField
               control={control}
               name="make"
               label="Marque"
+              suggestions={catalogKind ? listBrandLabels(catalogKind) : []}
               error={errors.make?.message}
             />
           </View>
           <View className="flex-1">
-            <FormTextField
+            <FormComboField
               control={control}
               name="model"
               label="Modèle"
+              suggestions={catalogKind ? listModels(make, catalogKind) : []}
               error={errors.model?.message}
             />
           </View>
