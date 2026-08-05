@@ -1,5 +1,17 @@
 import type { Vehicle } from '../entities/vehicle';
+import type { VehicleTechField } from '../entities/vehicle-tech';
+import {
+  drivetrainLabels,
+  engineCycleLabels,
+  engineTypeLabels,
+  fuelLabels,
+  gearboxLabels,
+  isTechFieldRelevant,
+  techFieldsFor,
+} from '../entities/vehicle-tech';
+import type { VehicleType } from '../entities/vehicle-type';
 import { formatMileage } from '../logic/format';
+import type { VehicleInput } from '../schemas/vehicle.schema';
 
 import { VEHICLE_SPECS } from './specs.data';
 import { findBrand, toBrandSlug } from './vehicle-catalog';
@@ -95,6 +107,13 @@ export interface SpecSheet {
   /** What the user wrote down about this particular vehicle. */
   identity: SpecSheetRow[];
   /**
+   * The optional informations avancées, when the user filled any in. Same
+   * provenance as `identity` — it's still what the owner wrote down — but
+   * kept as its own block because it's the part that stays empty on most
+   * vehicles, and an empty half-page of dashes reads worse than nothing.
+   */
+  mechanical: SpecSheetRow[];
+  /**
    * What the register says about the model, identical for every example of
    * it. Empty when the model doesn't pin its own mechanics down.
    */
@@ -112,11 +131,118 @@ function push(rows: SpecSheetRow[], label: string, value: string | undefined | n
   if (value) rows.push({ label, value });
 }
 
+/** The heading each advanced field wears on a fiche. */
+export const techFieldLabels: Record<VehicleTechField, string> = {
+  engineType: 'Type de moteur',
+  drivetrain: 'Roues motrices',
+  fuel: 'Carburant',
+  engineCycle: 'Cycle',
+  cylinders: 'Cylindres',
+  powerKw: 'Puissance',
+  torqueNm: 'Couple',
+  gearbox: 'Boîte de vitesses',
+  doors: 'Portes',
+  seats: 'Places',
+  wheelDiameterIn: 'Jantes',
+};
+
 /**
- * The two halves of a fiche technique: the vehicle as recorded, and the model
- * as the register describes it.
+ * One advanced field of a vehicle, ready to print — or `undefined` when the
+ * user left it empty. Units live here rather than in the forms so the fiche,
+ * the mobile screen and the CSV all say "53 kW (72 ch)" the same way.
+ */
+export function formatTechField(
+  vehicle: Pick<Vehicle, VehicleTechField>,
+  field: VehicleTechField,
+): string | undefined {
+  switch (field) {
+    case 'engineType':
+      return vehicle.engineType && engineTypeLabels[vehicle.engineType];
+    case 'drivetrain':
+      return vehicle.drivetrain && drivetrainLabels[vehicle.drivetrain];
+    case 'fuel':
+      return vehicle.fuel && fuelLabels[vehicle.fuel];
+    case 'engineCycle':
+      return vehicle.engineCycle && engineCycleLabels[vehicle.engineCycle];
+    case 'gearbox':
+      return vehicle.gearbox && gearboxLabels[vehicle.gearbox];
+    case 'cylinders':
+      return vehicle.cylinders?.toString();
+    case 'doors':
+      return vehicle.doors?.toString();
+    case 'seats':
+      return vehicle.seats?.toString();
+    case 'powerKw':
+      return vehicle.powerKw == null ? undefined : formatPower(vehicle.powerKw);
+    case 'torqueNm':
+      return vehicle.torqueNm == null
+        ? undefined
+        : `${numberFormatter.format(vehicle.torqueNm)} N·m`;
+    case 'wheelDiameterIn':
+      return vehicle.wheelDiameterIn == null
+        ? undefined
+        : `${numberFormatter.format(vehicle.wheelDiameterIn)}″`;
+  }
+}
+
+/**
+ * The advanced fields the user filled in, in fiche order.
  *
- * They are kept apart rather than merged because they answer to different
+ * Filtered by relevance as well as by emptiness: a vehicle switched from
+ * thermique to électrique keeps its old cylinder count in store (the schema
+ * doesn't clear it, on purpose — switching back should not have cost the
+ * user their typing), but printing "4 cylindres" under an electric motor
+ * would be a lie the fiche can avoid telling.
+ */
+export function buildTechRows(vehicle: Pick<Vehicle, 'type' | VehicleTechField>): SpecSheetRow[] {
+  const rows: SpecSheetRow[] = [];
+  for (const field of techFieldsFor(vehicle.type, vehicle.engineType)) {
+    push(rows, techFieldLabels[field], formatTechField(vehicle, field));
+  }
+  return rows;
+}
+
+/**
+ * What the register can pre-fill of the advanced fields for a model, for a
+ * form to offer — never to apply on its own.
+ *
+ * It is deliberately the user who presses the button. These values are the
+ * model's, not this vehicle's (ADR 0011), and the moment they land in the
+ * form they become something the owner has vouched for and can correct. An
+ * app that filled them in silently would be putting words in their mouth,
+ * and the fiche would no longer be able to tell the two halves apart.
+ *
+ * Only the four fields the register agrees on come back. Fuel, gearbox and
+ * drivetrain are not in the table the catalogue is built from, and guessing
+ * them from a model name is exactly what ADR 0011 measured to be unsound.
+ */
+export function suggestTechSpecs(
+  make: string | undefined | null,
+  model: string | undefined | null,
+  type: VehicleType,
+): Partial<Pick<VehicleInput, 'cylinders' | 'powerKw' | 'seats' | 'doors'>> {
+  const kind = type === 'car' || type === 'motorcycle' ? type : undefined;
+  const specs = kind ? findSpecs(make, model, kind) : undefined;
+  if (!specs) return {};
+
+  const suggestion: Partial<Pick<VehicleInput, 'cylinders' | 'powerKw' | 'seats' | 'doors'>> = {};
+  if (specs.cylinders != null && isTechFieldRelevant('cylinders', type)) {
+    suggestion.cylinders = specs.cylinders;
+  }
+  if (specs.powerKw != null && isTechFieldRelevant('powerKw', type)) {
+    suggestion.powerKw = specs.powerKw;
+  }
+  if (specs.seats != null) suggestion.seats = specs.seats;
+  if (specs.doors != null && isTechFieldRelevant('doors', type)) suggestion.doors = specs.doors;
+  return suggestion;
+}
+
+/**
+ * A fiche technique in three blocks: the vehicle's identity as recorded, its
+ * mechanics as described, and the model as the register sees it.
+ *
+ * The first two are the owner's word and the third is the catalogue's, and
+ * they are kept apart rather than merged because they answer to different
  * things. A wrong `engine` is the user's to fix in the form; a wrong
  * displacement is the catalogue's, and no amount of editing this vehicle will
  * change it.
@@ -130,6 +256,8 @@ export function buildSpecSheet(vehicle: Vehicle): SpecSheet {
   push(identity, 'Motorisation', vehicle.engine);
   push(identity, 'Huile', vehicle.oilGrade);
   push(identity, 'Compteur', formatMileage(vehicle.currentMileage));
+
+  const mechanical = buildTechRows(vehicle);
 
   const manufacturer: SpecSheetRow[] = [];
   const kind = vehicle.type === 'car' || vehicle.type === 'motorcycle' ? vehicle.type : undefined;
@@ -158,5 +286,5 @@ export function buildSpecSheet(vehicle: Vehicle): SpecSheet {
     push(manufacturer, 'Catégorie européenne', specs.euCategory);
   }
 
-  return { identity, manufacturer };
+  return { identity, mechanical, manufacturer };
 }

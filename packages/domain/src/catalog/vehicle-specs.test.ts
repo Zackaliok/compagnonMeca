@@ -5,7 +5,7 @@ import type { Vehicle } from '../entities/vehicle';
 import { VEHICLE_BRANDS } from './brands.data';
 import { VEHICLE_SPECS } from './specs.data';
 import { CATALOG_KINDS } from './vehicle-catalog.types';
-import { buildSpecSheet, findSpecs, formatPower } from './vehicle-specs';
+import { buildSpecSheet, findSpecs, formatPower, suggestTechSpecs } from './vehicle-specs';
 
 function vehicle(overrides: Partial<Vehicle> = {}): Vehicle {
   return {
@@ -119,5 +119,71 @@ describe('buildSpecSheet', () => {
     expect(sheet.manufacturer).toEqual([]);
     // The recorded half still works — that's the point of keeping them apart.
     expect(sheet.identity).toContainEqual({ label: 'Marque', value: 'Btwin' });
+  });
+});
+
+describe('buildSpecSheet — informations avancées', () => {
+  it('prints what the owner described, with its units', () => {
+    const sheet = buildSpecSheet(
+      vehicle({
+        engineType: 'combustion',
+        fuel: 'petrol',
+        engineCycle: 'four-stroke',
+        cylinders: 2,
+        powerKw: 53,
+        torqueNm: 64,
+        gearbox: 'manual',
+        seats: 2,
+        wheelDiameterIn: 17,
+      }),
+    );
+
+    expect(sheet.mechanical).toContainEqual({ label: 'Type de moteur', value: 'Thermique' });
+    expect(sheet.mechanical).toContainEqual({ label: 'Puissance', value: '53 kW (72 ch)' });
+    expect(sheet.mechanical).toContainEqual({ label: 'Couple', value: '64 N·m' });
+    expect(sheet.mechanical).toContainEqual({ label: 'Jantes', value: '17″' });
+    expect(sheet.mechanical).toContainEqual({ label: 'Cycle', value: '4 temps' });
+  });
+
+  it('stays empty on a vehicle nobody described', () => {
+    expect(buildSpecSheet(vehicle()).mechanical).toEqual([]);
+  });
+
+  it('never prints a field the vehicle cannot have', () => {
+    const sheet = buildSpecSheet(
+      vehicle({ type: 'car', engineType: 'electric', cylinders: 4, fuel: 'petrol', doors: 5 }),
+    );
+    const labels = sheet.mechanical.map((row) => row.label);
+
+    expect(labels).toContain('Portes');
+    // Kept in store, withheld from the fiche: an electric car has neither.
+    expect(labels).not.toContain('Cylindres');
+    expect(labels).not.toContain('Carburant');
+  });
+
+  it('leaves the register half alone — the two never merge', () => {
+    const sheet = buildSpecSheet(vehicle({ cylinders: 3 }));
+    expect(sheet.mechanical).toContainEqual({ label: 'Cylindres', value: '3' });
+    // The register still says what it says about an SV650S.
+    expect(sheet.manufacturer).toContainEqual({ label: 'Cylindres', value: '2' });
+  });
+});
+
+describe('suggestTechSpecs', () => {
+  it('offers what the register agrees on for a model it knows', () => {
+    expect(suggestTechSpecs('Suzuki', 'SV650S', 'motorcycle')).toMatchObject({ cylinders: 2 });
+  });
+
+  it('offers nothing for a model the register has no opinion on', () => {
+    expect(suggestTechSpecs('Volkswagen', 'Golf', 'car')).toEqual({});
+    expect(suggestTechSpecs('Ural', 'Gear Up', 'motorcycle')).toEqual({});
+  });
+
+  it('offers nothing for a type that has no catalogue', () => {
+    expect(suggestTechSpecs('Btwin', 'Riverside', 'bicycle')).toEqual({});
+  });
+
+  it('never offers doors for a motorcycle, whatever the register filed', () => {
+    expect(suggestTechSpecs('Suzuki', 'SV650S', 'motorcycle').doors).toBeUndefined();
   });
 });

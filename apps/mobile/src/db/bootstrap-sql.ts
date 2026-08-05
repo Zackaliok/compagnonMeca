@@ -34,7 +34,18 @@ export const BOOTSTRAP_SQL = `
     engine text,
     oil_grade text,
     insurance_until text,
-    disabled_rule_keys text DEFAULT '[]' NOT NULL
+    disabled_rule_keys text DEFAULT '[]' NOT NULL,
+    engine_type text,
+    drivetrain text,
+    fuel text,
+    engine_cycle text,
+    cylinders integer,
+    power_kw real,
+    torque_nm real,
+    gearbox text,
+    doors integer,
+    seats integer,
+    wheel_diameter_in real
   );
   CREATE TABLE IF NOT EXISTS maintenance_records (
     id text PRIMARY KEY NOT NULL,
@@ -94,4 +105,17 @@ export const ADDED_COLUMNS: readonly { table: string; column: string; definition
     column: 'disabled_rule_keys',
     definition: "text DEFAULT '[]' NOT NULL",
   },
+  // Informations avancées — all nullable, so no default is needed: a garage
+  // that predates them simply reads back "not filled in".
+  { table: 'vehicles', column: 'engine_type', definition: 'text' },
+  { table: 'vehicles', column: 'drivetrain', definition: 'text' },
+  { table: 'vehicles', column: 'fuel', definition: 'text' },
+  { table: 'vehicles', column: 'engine_cycle', definition: 'text' },
+  { table: 'vehicles', column: 'cylinders', definition: 'integer' },
+  { table: 'vehicles', column: 'power_kw', definition: 'real' },
+  { table: 'vehicles', column: 'torque_nm', definition: 'real' },
+  { table: 'vehicles', column: 'gearbox', definition: 'text' },
+  { table: 'vehicles', column: 'doors', definition: 'integer' },
+  { table: 'vehicles', column: 'seats', definition: 'integer' },
+  { table: 'vehicles', column: 'wheel_diameter_in', definition: 'real' },
 ];

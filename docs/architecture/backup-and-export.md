@@ -110,6 +110,10 @@ Carnet d'entretien;La bleue
 Type;Moto
 Marque;Suzuki
 …
+Type de moteur;Thermique
+Cylindres;2
+Puissance;53 kW (72 ch)
+…
 Coût total (€);362,4
 Export du;2026-07-31
 
@@ -119,7 +123,7 @@ Date;Kilométrage (km);Intervention;Coût (€);Notes
 
 Les caractéristiques du véhicule sont en tête **une fois**, au lieu d'être répétées sur chaque ligne : avec un seul véhicule par fichier, ces colonnes auraient la même valeur de haut en bas — du bruit sur un document imprimé. Le bloc du bas reste un tableau ordinaire (en-tête + lignes), donc triable et sommable dans un tableur une fois sélectionné. La ligne vide est ce qui signale la séparation, au lecteur comme à l'aperçu d'import d'Excel.
 
-Le bloc d'identité résume aussi l'historique (nombre d'entretiens, premier et dernier, coût total) : le document doit se suffire à lui-même, sans que le lecteur ait à compter les lignes.
+Le bloc d'identité résume aussi l'historique (nombre d'entretiens, premier et dernier, coût total) : le document doit se suffire à lui-même, sans que le lecteur ait à compter les lignes. Il porte également les informations avancées renseignées sur le véhicule (moteur, carburant, boîte, jantes…), formatées avec leurs unités par la fiche technique — un acheteur demande la mécanique autant que l'historique. Un véhicule sur lequel rien n'a été renseigné n'ajoute aucune ligne. Voir [ADR 0012](../adr/0012-informations-avancees-optionnelles.md).
 
 Conventions choisies pour un usage francophone (voir `export-csv.ts`) :
 

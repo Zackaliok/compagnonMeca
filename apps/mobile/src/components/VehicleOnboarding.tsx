@@ -22,6 +22,7 @@ import { PhotoField } from './PhotoField';
 import { Icon } from './ui/Icon';
 import { Checkbox } from './ui/Toggle';
 import { VehicleSilhouette } from './ui/VehicleSilhouette';
+import { VehicleTechFields } from './VehicleTechFields';
 
 /** What each type is known for, in the one line the cards have room for. */
 const TYPE_BLURB: Record<VehicleType, string> = {
@@ -55,10 +56,13 @@ export function VehicleOnboarding({
   const [step, setStep] = useState(1);
   const [enabledKeys, setEnabledKeys] = useState<Set<string> | null>(null);
 
+  const [showTech, setShowTech] = useState(false);
+
   const {
     control,
     handleSubmit,
     setValue,
+    getValues,
     trigger,
     formState: { errors, isSubmitting },
   } = useForm<VehicleInput>({
@@ -255,6 +259,39 @@ export function VehicleOnboarding({
               label="Immatriculation (optionnel)"
               placeholder="AB-123-CD"
             />
+            {/* Offered, never imposed: three steps is already the most a
+                first vehicle should cost, so the mechanics stay one tap away
+                rather than becoming a fourth screen to get through. */}
+            <View className="gap-3 rounded-xl border border-line bg-surface p-4">
+              <Pressable
+                onPress={() => setShowTech(!showTech)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showTech }}
+                className="flex-row items-center justify-between gap-3"
+              >
+                <View className="flex-1 gap-1">
+                  <Text className="text-sm font-medium text-foreground-muted">
+                    Informations avancées (optionnel)
+                  </Text>
+                  <Text className="font-mono text-[11px] leading-[15px] text-foreground-subtle">
+                    Moteur, transmission, carburant, jantes
+                  </Text>
+                </View>
+                <Text className="text-xs font-semibold text-accent">
+                  {showTech ? 'Masquer' : 'Afficher'}
+                </Text>
+              </Pressable>
+
+              {showTech && (
+                <VehicleTechFields
+                  control={control}
+                  setValue={setValue}
+                  getValues={getValues}
+                  errors={errors}
+                />
+              )}
+            </View>
+
             <PhotoField
               photoUri={photoUri}
               onChange={(uri) => setValue('photoUri', uri, { shouldDirty: true })}

@@ -1,5 +1,6 @@
 import {
   buildSpecSheet,
+  engineTypeLabels,
   formatCost,
   formatIsoDate,
   formatMileage,
@@ -141,7 +142,14 @@ export default function VehicleDetailScreen() {
         <View className="gap-4 px-5 pt-5">
           <View className="flex-row gap-2.5">
             <SpecTile label="Compteur" value={formatMileage(vehicle.currentMileage)} />
-            <SpecTile label="Moteur" value={vehicle.engine ?? '—'} />
+            <SpecTile
+              label="Moteur"
+              value={
+                vehicle.engine ??
+                (vehicle.engineType && engineTypeLabels[vehicle.engineType]) ??
+                '—'
+              }
+            />
             <SpecTile label="Huile" value={vehicle.oilGrade ?? '—'} />
           </View>
 
@@ -211,6 +219,17 @@ export default function VehicleDetailScreen() {
                   ))}
                 </DetailList>
               </View>
+
+              {specSheet.mechanical.length > 0 && (
+                <View className="gap-2.5">
+                  <SectionLabel>Fiche technique · mécanique</SectionLabel>
+                  <DetailList>
+                    {specSheet.mechanical.map((row) => (
+                      <DetailRow key={row.label} label={row.label} value={row.value} />
+                    ))}
+                  </DetailList>
+                </View>
+              )}
 
               {specSheet.manufacturer.length > 0 && (
                 <View className="gap-2.5">

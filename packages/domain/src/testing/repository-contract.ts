@@ -36,6 +36,45 @@ export function runVehicleRepositoryContractTests(
       expect(created.make).toBe('Suzuki');
     });
 
+    it('round-trips the informations avancées, and leaves the unset ones absent', async () => {
+      const repo = makeRepository();
+      const created = await repo.create({
+        ...sampleVehicle,
+        engineType: 'combustion',
+        drivetrain: 'rear',
+        fuel: 'petrol',
+        engineCycle: 'four-stroke',
+        cylinders: 2,
+        powerKw: 53,
+        torqueNm: 64,
+        gearbox: 'manual',
+        seats: 2,
+        wheelDiameterIn: 17,
+      });
+
+      const found = await repo.getById(created.id);
+      expect(found?.engineType).toBe('combustion');
+      expect(found?.drivetrain).toBe('rear');
+      expect(found?.cylinders).toBe(2);
+      expect(found?.powerKw).toBe(53);
+      expect(found?.wheelDiameterIn).toBe(17);
+      // A store that returns null here would fail zod on the next edit: the
+      // schema says optional, not nullable.
+      expect(found?.doors).toBe(undefined);
+    });
+
+    it('clears an advanced field the user emptied', async () => {
+      const repo = makeRepository();
+      const created = await repo.create({ ...sampleVehicle, cylinders: 2 });
+
+      // What an emptied number input sends: the key, carrying `undefined`.
+      // The store has to record the erasure rather than keep the old figure,
+      // or a mistyped cylinder count would be impossible to take back.
+      const updated = await repo.update(created.id, { ...sampleVehicle, cylinders: undefined });
+      expect(updated.cylinders).toBe(undefined);
+      expect((await repo.getById(created.id))?.cylinders).toBe(undefined);
+    });
+
     it('lists created vehicles', async () => {
       const repo = makeRepository();
       await repo.create(sampleVehicle);

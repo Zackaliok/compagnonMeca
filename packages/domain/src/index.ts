@@ -2,6 +2,7 @@ export * from './entities/attachment';
 export * from './entities/maintenance-record';
 export * from './entities/maintenance-reminder';
 export * from './entities/vehicle';
+export * from './entities/vehicle-tech';
 export * from './entities/vehicle-type';
 
 export * from './schemas/attachment.schema';

@@ -2,11 +2,13 @@ import type { Vehicle, VehicleInput } from '@compagnon-meca/domain';
 import {
   listBrandLabels,
   listModels,
+  VEHICLE_TECH_FIELDS,
   VEHICLE_TYPES,
   vehicleInputSchema,
 } from '@compagnon-meca/domain';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -18,6 +20,7 @@ import { PhotoField } from './PhotoField';
 import { ChipButton } from './ui/Chip';
 import { ScreenHeader } from './ui/ScreenHeader';
 import { SectionLabel } from './ui/Surface';
+import { VehicleTechFields } from './VehicleTechFields';
 
 export interface VehicleFormProps {
   defaultValues?: Vehicle;
@@ -39,11 +42,19 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel, title }: Veh
     control,
     handleSubmit,
     setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<VehicleInput>({
     resolver: zodResolver(vehicleInputSchema),
     defaultValues: defaultValues ?? { type: 'car', currentMileage: 0, disabledRuleKeys: [] },
   });
+
+  // Folded away by default, open from the start when the vehicle already
+  // carries any of it — an edit form that hides what someone filled in is an
+  // edit form that loses it.
+  const [showTech, setShowTech] = useState(() =>
+    VEHICLE_TECH_FIELDS.some((field) => defaultValues?.[field] != null),
+  );
 
   const type = useWatch({ control, name: 'type' });
   const photoUri = useWatch({ control, name: 'photoUri' });
@@ -151,6 +162,36 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel, title }: Veh
           placeholder="2027-04-30"
           error={errors.insuranceUntil?.message}
         />
+
+        <View className="gap-3 rounded-xl border border-line bg-surface p-4">
+          <Pressable
+            onPress={() => setShowTech(!showTech)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showTech }}
+            className="flex-row items-center justify-between gap-3"
+          >
+            <View className="flex-1 gap-1">
+              <Text className="text-sm font-medium text-foreground-muted">
+                Informations avancées (optionnel)
+              </Text>
+              <Text className="font-mono text-[11px] leading-[15px] text-foreground-subtle">
+                Moteur, transmission, carburant, jantes
+              </Text>
+            </View>
+            <Text className="text-xs font-semibold text-accent">
+              {showTech ? 'Masquer' : 'Afficher'}
+            </Text>
+          </Pressable>
+
+          {showTech && (
+            <VehicleTechFields
+              control={control}
+              setValue={setValue}
+              getValues={getValues}
+              errors={errors}
+            />
+          )}
+        </View>
 
         <PhotoField
           photoUri={photoUri}

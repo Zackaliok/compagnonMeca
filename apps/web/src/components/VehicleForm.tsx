@@ -2,6 +2,7 @@
 
 import type { Vehicle, VehicleInput } from '@compagnon-meca/domain';
 import {
+  VEHICLE_TECH_FIELDS,
   VEHICLE_TYPES,
   listBrandLabels,
   listModels,
@@ -14,6 +15,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { Field } from '@/components/ui/Field';
 import { Icon } from '@/components/ui/Icon';
 import { VehicleSilhouette } from '@/components/ui/VehicleSilhouette';
+import { VehicleTechFields } from '@/components/VehicleTechFields';
 import { useRepositories } from '@/data/repository-context';
 import { useAttachmentUrl } from '@/hooks/useAttachmentUrl';
 import { buttonStyles, fieldStyles } from '@/lib/ui';
@@ -32,10 +34,18 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
   const photoPreview = newPhotoPreview ?? existingPhotoUrl;
   const [photoError, setPhotoError] = useState<string | null>(null);
 
+  // Folded away by default, but open from the start when the vehicle already
+  // carries any of it — hiding what someone took the trouble to fill in is
+  // how an edit form loses data by accident.
+  const [showTech, setShowTech] = useState(() =>
+    VEHICLE_TECH_FIELDS.some((field) => defaultValues?.[field] != null),
+  );
+
   const {
     register,
     handleSubmit,
     setValue,
+    getValues,
     control,
     formState: { errors, isSubmitting },
   } = useForm<VehicleInput>({
@@ -195,6 +205,38 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
             className={fieldStyles.input}
           />
         </Field>
+      </div>
+
+      <div className="flex flex-col gap-4 rounded-lg border border-line p-4">
+        <button
+          type="button"
+          onClick={() => setShowTech(!showTech)}
+          aria-expanded={showTech}
+          aria-controls="tech-fields"
+          className="flex items-center justify-between gap-4 text-left"
+        >
+          <span className="flex flex-col gap-1.5">
+            <span className={fieldStyles.label}>Informations avancées (optionnel)</span>
+            <span className="font-sans text-xs leading-relaxed text-foreground-subtle">
+              Moteur, transmission, carburant, jantes — rien n&apos;est obligatoire.
+            </span>
+          </span>
+          <span className="font-sans text-xs font-semibold text-accent">
+            {showTech ? 'Masquer' : 'Afficher'}
+          </span>
+        </button>
+
+        {showTech && (
+          <div id="tech-fields">
+            <VehicleTechFields
+              register={register}
+              control={control}
+              setValue={setValue}
+              getValues={getValues}
+              errors={errors}
+            />
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-2.5">

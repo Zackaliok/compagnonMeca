@@ -2,6 +2,7 @@
 
 import {
   buildSpecSheet,
+  engineTypeLabels,
   formatCost,
   formatIsoDate,
   formatMileage,
@@ -152,7 +153,11 @@ export default function VehicleDetailPage() {
                 <SpecTile label="Compteur" value={formatMileage(vehicle.currentMileage)} />
                 <SpecTile
                   label="Moteur"
-                  value={vehicle.engine || vehicleTypeLabels[vehicle.type]}
+                  value={
+                    vehicle.engine ||
+                    (vehicle.engineType && engineTypeLabels[vehicle.engineType]) ||
+                    vehicleTypeLabels[vehicle.type]
+                  }
                 />
                 <SpecTile label="Huile" value={vehicle.oilGrade || '—'} />
                 <SpecTile
@@ -172,7 +177,20 @@ export default function VehicleDetailPage() {
               <h2 className="font-display text-[15px] font-bold leading-none">Fiche technique</h2>
 
               <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-                <SpecSheetColumn title="Ce véhicule" rows={specSheet.identity} />
+                <div className="flex min-w-0 flex-col gap-5">
+                  <SpecSheetColumn title="Ce véhicule" rows={specSheet.identity} />
+
+                  {specSheet.mechanical.length > 0 ? (
+                    <SpecSheetColumn title="Mécanique" rows={specSheet.mechanical} />
+                  ) : (
+                    <Link
+                      href={`/vehicles/${vehicle.id}/edit`}
+                      className="font-sans text-xs font-semibold text-accent hover:underline"
+                    >
+                      Ajouter les informations avancées (moteur, transmission, jantes…)
+                    </Link>
+                  )}
+                </div>
 
                 <div className="flex min-w-0 flex-col gap-2">
                   <SpecSheetColumn
