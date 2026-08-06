@@ -99,6 +99,17 @@ describe('exportVehicleMaintenanceCsv', () => {
     ]);
   });
 
+  it('carries the informations avancées, which is half of what a buyer asks', () => {
+    const { identity } = exportCsv({
+      vehicle: vehicle({ engineType: 'combustion', cylinders: 2, powerKw: 53, gearbox: 'manual' }),
+    });
+
+    expect(identity).toContain('Type de moteur;Thermique');
+    expect(identity).toContain('Cylindres;2');
+    expect(identity).toContain('Puissance;53 kW (72 ch)');
+    expect(identity).toContain('Boîte de vitesses;Manuelle');
+  });
+
   it('lists the history most recent first, under its own header', () => {
     const { header, history } = exportCsv({
       maintenanceRecords: [

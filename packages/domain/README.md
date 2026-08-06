@@ -4,7 +4,7 @@ Logique métier partagée entre `apps/web` et `apps/mobile` : entités, schémas
 
 ```
 src/
-├── entities/       Types (Vehicle, MaintenanceRecord, MaintenanceReminder, Attachment, VehicleType)
+├── entities/       Types (Vehicle, MaintenanceRecord, MaintenanceReminder, Attachment, VehicleType, listes et libellés des informations avancées)
 ├── schemas/         Schémas zod — source de vérité, les types de entities/ sont dérivés via z.infer
 ├── repositories/     Interfaces (VehicleRepository, MaintenanceRecordRepository, MaintenanceReminderRepository, AttachmentStorage)
 ├── logic/            Fonctions pures (génération d'id, dates, formatage, agrégats sur l'historique)

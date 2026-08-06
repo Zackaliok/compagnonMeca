@@ -1,3 +1,4 @@
+import { buildTechRows } from '../catalog/vehicle-specs';
 import type { MaintenanceRecord } from '../entities/maintenance-record';
 import type { Vehicle } from '../entities/vehicle';
 import { getTotalCost, sortByDateDesc } from '../logic/aggregate';
@@ -57,6 +58,10 @@ export function exportVehicleMaintenanceCsv({
     ['Modèle', vehicle.model],
     ['Année', vehicle.year],
     ['Immatriculation', vehicle.registration],
+    // The informations avancées, when there are any — a buyer reading this
+    // document wants the mechanics as much as the history, and the rows are
+    // already formatted with their units by the fiche technique.
+    ...buildTechRows(vehicle).map((row) => [row.label, row.value]),
     ['Kilométrage actuel (km)', vehicle.currentMileage],
     ['Entretiens enregistrés', records.length],
     ['Premier entretien', oldest?.date],

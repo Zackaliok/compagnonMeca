@@ -1,6 +1,8 @@
 import type { VehicleInput, VehicleType } from '@compagnon-meca/domain';
 import {
   describeInterval,
+  listBrandLabels,
+  listModels,
   rulesForVehicleType,
   VEHICLE_TYPES,
   vehicleInputSchema,
@@ -14,11 +16,13 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } fro
 import { vehicleTypeLabels } from '../lib/vehicle-type-labels';
 import { useThemeColors } from '../theme/useThemeColors';
 
+import { FormComboField } from './FormComboField';
 import { FormTextField } from './FormTextField';
 import { PhotoField } from './PhotoField';
 import { Icon } from './ui/Icon';
 import { Checkbox } from './ui/Toggle';
 import { VehicleSilhouette } from './ui/VehicleSilhouette';
+import { VehicleTechFields } from './VehicleTechFields';
 
 /** What each type is known for, in the one line the cards have room for. */
 const TYPE_BLURB: Record<VehicleType, string> = {
@@ -52,10 +56,13 @@ export function VehicleOnboarding({
   const [step, setStep] = useState(1);
   const [enabledKeys, setEnabledKeys] = useState<Set<string> | null>(null);
 
+  const [showTech, setShowTech] = useState(false);
+
   const {
     control,
     handleSubmit,
     setValue,
+    getValues,
     trigger,
     formState: { errors, isSubmitting },
   } = useForm<VehicleInput>({
@@ -65,7 +72,12 @@ export function VehicleOnboarding({
 
   const type = useWatch({ control, name: 'type' }) ?? 'motorcycle';
   const photoUri = useWatch({ control, name: 'photoUri' });
+  const make = useWatch({ control, name: 'make' });
   const rules = useMemo(() => rulesForVehicleType(type), [type]);
+
+  // Only cars and motorcycles have a catalogue — a bicycle or an "autre"
+  // gets empty lists, which turns the combo fields back into plain ones.
+  const catalogKind = type === 'car' || type === 'motorcycle' ? type : undefined;
 
   // Everything is on until the user says otherwise, and changing the type
   // on step 1 starts that list over — the rules aren't the same ones.
@@ -179,18 +191,20 @@ export function VehicleOnboarding({
               title="Sa carte d'identité"
               subtitle="Ces infos servent à calculer le score de santé et les échéances."
             />
-            <FormTextField
+            <FormComboField
               control={control}
               name="make"
               label="Marque"
               placeholder="Suzuki"
+              suggestions={catalogKind ? listBrandLabels(catalogKind) : []}
               error={errors.make?.message}
             />
-            <FormTextField
+            <FormComboField
               control={control}
               name="model"
               label="Modèle"
               placeholder="SV650S"
+              suggestions={catalogKind ? listModels(make, catalogKind) : []}
               error={errors.model?.message}
             />
             <FormTextField
@@ -245,6 +259,39 @@ export function VehicleOnboarding({
               label="Immatriculation (optionnel)"
               placeholder="AB-123-CD"
             />
+            {/* Offered, never imposed: three steps is already the most a
+                first vehicle should cost, so the mechanics stay one tap away
+                rather than becoming a fourth screen to get through. */}
+            <View className="gap-3 rounded-xl border border-line bg-surface p-4">
+              <Pressable
+                onPress={() => setShowTech(!showTech)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showTech }}
+                className="flex-row items-center justify-between gap-3"
+              >
+                <View className="flex-1 gap-1">
+                  <Text className="text-sm font-medium text-foreground-muted">
+                    Informations avancées (optionnel)
+                  </Text>
+                  <Text className="font-mono text-[11px] leading-[15px] text-foreground-subtle">
+                    Moteur, transmission, carburant, jantes
+                  </Text>
+                </View>
+                <Text className="text-xs font-semibold text-accent">
+                  {showTech ? 'Masquer' : 'Afficher'}
+                </Text>
+              </Pressable>
+
+              {showTech && (
+                <VehicleTechFields
+                  control={control}
+                  setValue={setValue}
+                  getValues={getValues}
+                  errors={errors}
+                />
+              )}
+            </View>
+
             <PhotoField
               photoUri={photoUri}
               onChange={(uri) => setValue('photoUri', uri, { shouldDirty: true })}

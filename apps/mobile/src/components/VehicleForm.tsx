@@ -1,17 +1,26 @@
 import type { Vehicle, VehicleInput } from '@compagnon-meca/domain';
-import { VEHICLE_TYPES, vehicleInputSchema } from '@compagnon-meca/domain';
+import {
+  listBrandLabels,
+  listModels,
+  VEHICLE_TECH_FIELDS,
+  VEHICLE_TYPES,
+  vehicleInputSchema,
+} from '@compagnon-meca/domain';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { vehicleTypeLabels } from '../lib/vehicle-type-labels';
 
+import { FormComboField } from './FormComboField';
 import { FormTextField } from './FormTextField';
 import { PhotoField } from './PhotoField';
 import { ChipButton } from './ui/Chip';
 import { ScreenHeader } from './ui/ScreenHeader';
 import { SectionLabel } from './ui/Surface';
+import { VehicleTechFields } from './VehicleTechFields';
 
 export interface VehicleFormProps {
   defaultValues?: Vehicle;
@@ -33,14 +42,27 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel, title }: Veh
     control,
     handleSubmit,
     setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<VehicleInput>({
     resolver: zodResolver(vehicleInputSchema),
     defaultValues: defaultValues ?? { type: 'car', currentMileage: 0, disabledRuleKeys: [] },
   });
 
+  // Folded away by default, open from the start when the vehicle already
+  // carries any of it — an edit form that hides what someone filled in is an
+  // edit form that loses it.
+  const [showTech, setShowTech] = useState(() =>
+    VEHICLE_TECH_FIELDS.some((field) => defaultValues?.[field] != null),
+  );
+
   const type = useWatch({ control, name: 'type' });
   const photoUri = useWatch({ control, name: 'photoUri' });
+  const make = useWatch({ control, name: 'make' });
+
+  // Only cars and motorcycles have a catalogue — a bicycle or an "autre"
+  // gets empty lists, which turns the combo fields back into plain ones.
+  const catalogKind = type === 'car' || type === 'motorcycle' ? type : undefined;
 
   return (
     <KeyboardAvoidingView
@@ -70,18 +92,20 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel, title }: Veh
 
         <View className="flex-row gap-2.5">
           <View className="flex-1">
-            <FormTextField
+            <FormComboField
               control={control}
               name="make"
               label="Marque"
+              suggestions={catalogKind ? listBrandLabels(catalogKind) : []}
               error={errors.make?.message}
             />
           </View>
           <View className="flex-1">
-            <FormTextField
+            <FormComboField
               control={control}
               name="model"
               label="Modèle"
+              suggestions={catalogKind ? listModels(make, catalogKind) : []}
               error={errors.model?.message}
             />
           </View>
@@ -138,6 +162,36 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel, title }: Veh
           placeholder="2027-04-30"
           error={errors.insuranceUntil?.message}
         />
+
+        <View className="gap-3 rounded-xl border border-line bg-surface p-4">
+          <Pressable
+            onPress={() => setShowTech(!showTech)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showTech }}
+            className="flex-row items-center justify-between gap-3"
+          >
+            <View className="flex-1 gap-1">
+              <Text className="text-sm font-medium text-foreground-muted">
+                Informations avancées (optionnel)
+              </Text>
+              <Text className="font-mono text-[11px] leading-[15px] text-foreground-subtle">
+                Moteur, transmission, carburant, jantes
+              </Text>
+            </View>
+            <Text className="text-xs font-semibold text-accent">
+              {showTech ? 'Masquer' : 'Afficher'}
+            </Text>
+          </Pressable>
+
+          {showTech && (
+            <VehicleTechFields
+              control={control}
+              setValue={setValue}
+              getValues={getValues}
+              errors={errors}
+            />
+          )}
+        </View>
 
         <PhotoField
           photoUri={photoUri}

@@ -1,7 +1,13 @@
 'use client';
 
 import type { Vehicle, VehicleInput } from '@compagnon-meca/domain';
-import { VEHICLE_TYPES, vehicleInputSchema } from '@compagnon-meca/domain';
+import {
+  VEHICLE_TECH_FIELDS,
+  VEHICLE_TYPES,
+  listBrandLabels,
+  listModels,
+  vehicleInputSchema,
+} from '@compagnon-meca/domain';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -9,6 +15,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { Field } from '@/components/ui/Field';
 import { Icon } from '@/components/ui/Icon';
 import { VehicleSilhouette } from '@/components/ui/VehicleSilhouette';
+import { VehicleTechFields } from '@/components/VehicleTechFields';
 import { useRepositories } from '@/data/repository-context';
 import { useAttachmentUrl } from '@/hooks/useAttachmentUrl';
 import { buttonStyles, fieldStyles } from '@/lib/ui';
@@ -27,10 +34,18 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
   const photoPreview = newPhotoPreview ?? existingPhotoUrl;
   const [photoError, setPhotoError] = useState<string | null>(null);
 
+  // Folded away by default, but open from the start when the vehicle already
+  // carries any of it — hiding what someone took the trouble to fill in is
+  // how an edit form loses data by accident.
+  const [showTech, setShowTech] = useState(() =>
+    VEHICLE_TECH_FIELDS.some((field) => defaultValues?.[field] != null),
+  );
+
   const {
     register,
     handleSubmit,
     setValue,
+    getValues,
     control,
     formState: { errors, isSubmitting },
   } = useForm<VehicleInput>({
@@ -43,6 +58,15 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
   // useWatch rather than the form's watch(): the latter can't be
   // memoized, which opts the whole component out of the React Compiler.
   const type = useWatch({ control, name: 'type' }) ?? 'car';
+  const make = useWatch({ control, name: 'make' });
+
+  // Only cars and motorcycles have a catalogue; a bicycle or an "autre" gets
+  // no <datalist> at all, which leaves both fields exactly as they were
+  // before it existed. The suggestions never constrain: the inputs stay
+  // plain text inputs, so a Ural side-car still goes in fine.
+  const catalogKind = type === 'car' || type === 'motorcycle' ? type : undefined;
+  const brandSuggestions = catalogKind ? listBrandLabels(catalogKind) : [];
+  const modelSuggestions = catalogKind ? listModels(make, catalogKind) : [];
 
   async function handlePhotoChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -75,11 +99,35 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="make" label="Marque" error={errors.make?.message}>
-          <input id="make" {...register('make')} className={`${fieldStyles.input} font-sans`} />
+          <input
+            id="make"
+            list={brandSuggestions.length > 0 ? 'make-suggestions' : undefined}
+            {...register('make')}
+            className={`${fieldStyles.input} font-sans`}
+          />
+          {brandSuggestions.length > 0 && (
+            <datalist id="make-suggestions">
+              {brandSuggestions.map((label) => (
+                <option key={label} value={label} />
+              ))}
+            </datalist>
+          )}
         </Field>
 
         <Field id="model" label="Modèle" error={errors.model?.message}>
-          <input id="model" {...register('model')} className={`${fieldStyles.input} font-sans`} />
+          <input
+            id="model"
+            list={modelSuggestions.length > 0 ? 'model-suggestions' : undefined}
+            {...register('model')}
+            className={`${fieldStyles.input} font-sans`}
+          />
+          {modelSuggestions.length > 0 && (
+            <datalist id="model-suggestions">
+              {modelSuggestions.map((label) => (
+                <option key={label} value={label} />
+              ))}
+            </datalist>
+          )}
         </Field>
       </div>
 
@@ -157,6 +205,38 @@ export function VehicleForm({ defaultValues, onSubmit, submitLabel }: VehicleFor
             className={fieldStyles.input}
           />
         </Field>
+      </div>
+
+      <div className="flex flex-col gap-4 rounded-lg border border-line p-4">
+        <button
+          type="button"
+          onClick={() => setShowTech(!showTech)}
+          aria-expanded={showTech}
+          aria-controls="tech-fields"
+          className="flex items-center justify-between gap-4 text-left"
+        >
+          <span className="flex flex-col gap-1.5">
+            <span className={fieldStyles.label}>Informations avancées (optionnel)</span>
+            <span className="font-sans text-xs leading-relaxed text-foreground-subtle">
+              Moteur, transmission, carburant, jantes — rien n&apos;est obligatoire.
+            </span>
+          </span>
+          <span className="font-sans text-xs font-semibold text-accent">
+            {showTech ? 'Masquer' : 'Afficher'}
+          </span>
+        </button>
+
+        {showTech && (
+          <div id="tech-fields">
+            <VehicleTechFields
+              register={register}
+              control={control}
+              setValue={setValue}
+              getValues={getValues}
+              errors={errors}
+            />
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-2.5">

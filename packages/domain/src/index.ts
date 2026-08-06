@@ -2,6 +2,7 @@ export * from './entities/attachment';
 export * from './entities/maintenance-record';
 export * from './entities/maintenance-reminder';
 export * from './entities/vehicle';
+export * from './entities/vehicle-tech';
 export * from './entities/vehicle-type';
 
 export * from './schemas/attachment.schema';
@@ -16,6 +17,8 @@ export * from './repositories/maintenance-reminder-repository';
 export * from './repositories/vehicle-repository';
 
 export * from './attachments';
+
+export * from './catalog';
 
 export * from './logic/aggregate';
 export * from './logic/date';

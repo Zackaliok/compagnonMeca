@@ -1,4 +1,6 @@
 import {
+  buildSpecSheet,
+  engineTypeLabels,
   formatCost,
   formatIsoDate,
   formatMileage,
@@ -14,7 +16,7 @@ import { MaintenanceEntryCard } from '../../../src/components/MaintenanceEntryCa
 import { Icon } from '../../../src/components/ui/Icon';
 import { ScoreDial } from '../../../src/components/ui/ScoreRing';
 import { SegmentedControl } from '../../../src/components/ui/SegmentedControl';
-import { DetailList, DetailRow } from '../../../src/components/ui/Surface';
+import { DetailList, DetailRow, SectionLabel } from '../../../src/components/ui/Surface';
 import { VehicleSilhouette } from '../../../src/components/ui/VehicleSilhouette';
 import { useVehicleHealth } from '../../../src/hooks/useFleetBriefing';
 import {
@@ -81,6 +83,7 @@ export default function VehicleDetailScreen() {
   const next = health?.next;
   const history = sortByDateDesc(records ?? []);
   const totalCost = getTotalCost(records ?? []);
+  const specSheet = buildSpecSheet(vehicle);
 
   return (
     <View className="flex-1 bg-background">
@@ -139,7 +142,14 @@ export default function VehicleDetailScreen() {
         <View className="gap-4 px-5 pt-5">
           <View className="flex-row gap-2.5">
             <SpecTile label="Compteur" value={formatMileage(vehicle.currentMileage)} />
-            <SpecTile label="Moteur" value={vehicle.engine ?? '—'} />
+            <SpecTile
+              label="Moteur"
+              value={
+                vehicle.engine ??
+                (vehicle.engineType && engineTypeLabels[vehicle.engineType]) ??
+                '—'
+              }
+            />
             <SpecTile label="Huile" value={vehicle.oilGrade ?? '—'} />
           </View>
 
@@ -200,6 +210,41 @@ export default function VehicleDetailScreen() {
                   />
                 )}
               </DetailList>
+
+              <View className="gap-2.5">
+                <SectionLabel>Fiche technique · ce véhicule</SectionLabel>
+                <DetailList>
+                  {specSheet.identity.map((row) => (
+                    <DetailRow key={row.label} label={row.label} value={row.value} />
+                  ))}
+                </DetailList>
+              </View>
+
+              {specSheet.mechanical.length > 0 && (
+                <View className="gap-2.5">
+                  <SectionLabel>Fiche technique · mécanique</SectionLabel>
+                  <DetailList>
+                    {specSheet.mechanical.map((row) => (
+                      <DetailRow key={row.label} label={row.label} value={row.value} />
+                    ))}
+                  </DetailList>
+                </View>
+              )}
+
+              {specSheet.manufacturer.length > 0 && (
+                <View className="gap-2.5">
+                  <SectionLabel>Fiche technique · le modèle</SectionLabel>
+                  <DetailList>
+                    {specSheet.manufacturer.map((row) => (
+                      <DetailRow key={row.label} label={row.label} value={row.value} />
+                    ))}
+                  </DetailList>
+                  <Text className="font-mono text-[10px] leading-[14px] text-foreground-faint">
+                    Source : registre néerlandais d&apos;immatriculation (RDW, open data). Valeurs
+                    communes à tous les exemplaires du modèle, pas relevées sur le vôtre.
+                  </Text>
+                </View>
+              )}
 
               {health && health.pending.length > 0 && (
                 <View className="gap-2.5">

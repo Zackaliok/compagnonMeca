@@ -21,6 +21,22 @@ export const vehicles = sqliteTable('vehicles', {
   engine: text('engine'),
   oilGrade: text('oil_grade'),
   insuranceUntil: text('insurance_until'),
+  // Informations avancées. All nullable: they're optional in the domain, and
+  // every vehicle saved before they existed reads back as "not filled in".
+  // The enums are plain text rather than a CHECK constraint — zod already
+  // guards the values on the way in, and a constraint here would turn adding
+  // a fuel type into a table rebuild.
+  engineType: text('engine_type'),
+  drivetrain: text('drivetrain'),
+  fuel: text('fuel'),
+  engineCycle: text('engine_cycle'),
+  cylinders: integer('cylinders'),
+  powerKw: real('power_kw'),
+  torqueNm: real('torque_nm'),
+  gearbox: text('gearbox'),
+  doors: integer('doors'),
+  seats: integer('seats'),
+  wheelDiameterIn: real('wheel_diameter_in'),
   // JSON-serialized like `maintenance_records.attachments`: a handful of
   // strings per vehicle, never queried on their own. The default matters
   // — SQLite refuses to add a NOT NULL column without one to a table that
