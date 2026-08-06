@@ -14,3 +14,4 @@ Décisions d'architecture prises sur ce projet, dans l'ordre chronologique. Form
 - [0010 — Catalogue marques/modèles statique, amorcé depuis un registre européen](0010-catalogue-marques-modeles-statique.md)
 - [0011 — Fiche technique : le registre décide de ce qui est publiable](0011-fiche-technique-specs-constructeur.md)
 - [0012 — Informations avancées : listes fermées, champs plats, saisie facultative](0012-informations-avancees-optionnelles.md)
+- [0013 — Relever le compteur : une édition de la fiche, pas un historique de relevés](0013-releve-compteur-edition-de-la-fiche.md)
