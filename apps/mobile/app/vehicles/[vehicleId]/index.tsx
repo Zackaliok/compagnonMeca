@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { MaintenanceEntryCard } from '../../../src/components/MaintenanceEntryCard';
+import { OdometerSheet } from '../../../src/components/OdometerSheet';
 import { Icon } from '../../../src/components/ui/Icon';
 import { ScoreDial } from '../../../src/components/ui/ScoreRing';
 import { SegmentedControl } from '../../../src/components/ui/SegmentedControl';
@@ -43,6 +44,7 @@ export default function VehicleDetailScreen() {
   const router = useRouter();
   const colors = useThemeColors();
   const [tab, setTab] = useState<'apercu' | 'journal'>('apercu');
+  const [odometerOpen, setOdometerOpen] = useState(false);
 
   const { data: vehicle, isLoading } = useVehicle(vehicleId);
   const { data: records } = useMaintenanceRecords(vehicleId);
@@ -148,7 +150,12 @@ export default function VehicleDetailScreen() {
 
         <View className="gap-4 px-5 pt-5">
           <View className="flex-row gap-2.5">
-            <SpecTile label="Compteur" value={formatMileage(vehicle.currentMileage)} />
+            <SpecTile
+              label="Compteur"
+              value={formatMileage(vehicle.currentMileage)}
+              onPress={() => setOdometerOpen(true)}
+              actionLabel="Relever le compteur"
+            />
             <SpecTile
               label="Moteur"
               value={
@@ -373,19 +380,62 @@ export default function VehicleDetailScreen() {
           </Pressable>
         </Link>
       </View>
+
+      {odometerOpen && (
+        <OdometerSheet
+          vehicle={vehicle}
+          records={records ?? []}
+          onClose={() => setOdometerOpen(false)}
+        />
+      )}
     </View>
   );
 }
 
-function SpecTile({ label, value }: { label: string; value: string }) {
-  return (
-    <View className="flex-1 gap-1.5 rounded-lg border border-line bg-surface px-3 py-3">
-      <Text className="font-mono text-[9px] uppercase tracking-[0.9px] text-foreground-subtle">
-        {label}
-      </Text>
+/**
+ * One of the three figures under the portrait. The compteur one can be
+ * tapped: it is the single field of the fiche that changes on its own
+ * between two entretiens, so it gets updated where it is read.
+ */
+function SpecTile({
+  label,
+  value,
+  onPress,
+  actionLabel,
+}: {
+  label: string;
+  value: string;
+  onPress?: () => void;
+  actionLabel?: string;
+}) {
+  const colors = useThemeColors();
+
+  const inside = (
+    <>
+      <View className="flex-row items-center justify-between gap-1">
+        <Text className="font-mono text-[9px] uppercase tracking-[0.9px] text-foreground-subtle">
+          {label}
+        </Text>
+        {onPress && <Icon name="chevron" size={10} color={colors['foreground-subtle']} />}
+      </View>
       <Text numberOfLines={1} className="font-display text-sm font-bold text-foreground">
         {value}
       </Text>
-    </View>
+    </>
+  );
+
+  const shape = 'flex-1 gap-1.5 rounded-lg border border-line bg-surface px-3 py-3';
+
+  return onPress ? (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={actionLabel}
+      className={shape}
+    >
+      {inside}
+    </Pressable>
+  ) : (
+    <View className={shape}>{inside}</View>
   );
 }

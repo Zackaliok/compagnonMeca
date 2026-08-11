@@ -32,4 +32,6 @@ export * from './logic/id';
 
 export * from './maintenance';
 
+export * from './mileage';
+
 export * from './backup';
