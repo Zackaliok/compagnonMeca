@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Attachment } from '../entities/attachment';
 
-import { getInvoice, isPdfFile, withInvoice } from './invoice';
+import { getInvoice, withInvoice } from './invoice';
 
 function attachment(overrides: Partial<Attachment> = {}): Attachment {
   return {
@@ -46,24 +46,5 @@ describe('withInvoice', () => {
 
     expect(withInvoice([photo, attachment()], undefined)).toEqual([photo]);
     expect(withInvoice([photo], attachment())).toEqual([photo, attachment()]);
-  });
-});
-
-describe('isPdfFile', () => {
-  it('accepts a file the picker reports as a PDF', () => {
-    expect(isPdfFile({ mimeType: 'application/pdf', name: 'facture' })).toBe(true);
-  });
-
-  it('accepts a .pdf whose mime type the picker got wrong', () => {
-    // Android pickers routinely report this for a real PDF.
-    expect(isPdfFile({ mimeType: 'application/octet-stream', name: 'Facture Garage.PDF' })).toBe(
-      true,
-    );
-  });
-
-  it('rejects anything that claims to be neither', () => {
-    expect(isPdfFile({ mimeType: 'image/jpeg', name: 'photo.jpg' })).toBe(false);
-    expect(isPdfFile({})).toBe(false);
-    expect(isPdfFile({ mimeType: null, name: null })).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import { index, sqliteTable, text, real, integer } from 'drizzle-orm/sqlite-core';
-import type { Attachment } from '@compagnon-meca/domain';
+import type { Attachment, InspectionDefect } from '@compagnon-meca/domain';
 
 /**
  * Drizzle schema mirroring the domain entities. Kept driver-agnostic
@@ -95,5 +95,43 @@ export const maintenanceReminders = sqliteTable(
   (table) => ({
     vehicleIdIdx: index('maintenance_reminders_vehicle_id_idx').on(table.vehicleId),
     dueDateIdx: index('maintenance_reminders_due_date_idx').on(table.dueDate),
+  }),
+);
+
+/**
+ * Les contrôles techniques. `defects` est sérialisé en JSON comme les
+ * pièces jointes : une poignée de lignes par contrôle, jamais interrogées
+ * pour elles-mêmes, et une table dédiée coûterait une jointure à chaque
+ * lecture pour rien.
+ *
+ * `vehicle_id` est indexé parce que la fiche véhicule les lit toujours
+ * par véhicule, et `date` parce que l'ordre chronologique est le seul dans
+ * lequel elles se lisent.
+ */
+export const technicalInspections = sqliteTable(
+  'technical_inspections',
+  {
+    id: text('id').primaryKey(),
+    vehicleId: text('vehicle_id').notNull(),
+    date: text('date').notNull(),
+    kind: text('kind').notNull(),
+    result: text('result').notNull(),
+    mileage: real('mileage').notNull(),
+    centerName: text('center_name'),
+    reportNumber: text('report_number'),
+    cost: real('cost'),
+    validUntil: text('valid_until'),
+    counterVisitBefore: text('counter_visit_before'),
+    notes: text('notes'),
+    defects: text('defects', { mode: 'json' }).notNull().$type<InspectionDefect[]>(),
+    attachments: text('attachments', { mode: 'json' }).notNull().$type<Attachment[]>(),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  // Drizzle 0.36 takes the extra config as an object, not the array form
+  // the newer docs show.
+  (table) => ({
+    vehicleIdIdx: index('technical_inspections_vehicle_id_idx').on(table.vehicleId),
+    dateIdx: index('technical_inspections_date_idx').on(table.date),
   }),
 );

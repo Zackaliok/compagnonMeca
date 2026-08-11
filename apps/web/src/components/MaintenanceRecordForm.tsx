@@ -5,7 +5,7 @@ import { getInvoice, maintenanceRecordInputSchema, withInvoice } from '@compagno
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 
-import { InvoiceField } from '@/components/InvoiceField';
+import { INVOICE_STRINGS, PdfAttachmentField } from '@/components/PdfAttachmentField';
 import { Field } from '@/components/ui/Field';
 import { buttonStyles, fieldStyles } from '@/lib/ui';
 
@@ -102,8 +102,10 @@ export function MaintenanceRecordForm({
         />
       </Field>
 
-      <InvoiceField
-        invoice={getInvoice({ attachments })}
+      <PdfAttachmentField
+        kind="invoice"
+        strings={INVOICE_STRINGS}
+        attachment={getInvoice({ attachments })}
         onChange={(invoice) =>
           setValue('attachments', withInvoice(attachments, invoice), { shouldDirty: true })
         }

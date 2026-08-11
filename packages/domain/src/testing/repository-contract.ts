@@ -1,8 +1,10 @@
 import type { NewMaintenanceRecordInput } from '../entities/maintenance-record';
 import type { NewMaintenanceReminderInput } from '../entities/maintenance-reminder';
+import type { NewTechnicalInspectionInput } from '../entities/technical-inspection';
 import type { NewVehicleInput } from '../entities/vehicle';
 import type { MaintenanceRecordRepository } from '../repositories/maintenance-record-repository';
 import type { MaintenanceReminderRepository } from '../repositories/maintenance-reminder-repository';
+import type { TechnicalInspectionRepository } from '../repositories/technical-inspection-repository';
 import type { VehicleRepository } from '../repositories/vehicle-repository';
 
 import type { ContractTestApi } from './contract-test-api';
@@ -360,6 +362,177 @@ export function runMaintenanceReminderRepositoryContractTests(
     it('replaceAll with an empty list clears everything', async () => {
       const repo = makeRepository();
       await repo.create(sampleReminder);
+
+      await repo.replaceAll([]);
+      expect(await repo.listAll()).toEqual([]);
+    });
+  });
+}
+
+const sampleInspection: NewTechnicalInspectionInput = {
+  vehicleId: 'vehicle-1',
+  date: '2026-03-12',
+  kind: 'periodic',
+  result: 'pass',
+  mileage: 62480,
+  centerName: 'Autosur Vitrolles',
+  validUntil: '2028-03-12',
+  defects: [],
+  attachments: [],
+};
+
+export function runTechnicalInspectionRepositoryContractTests(
+  makeRepository: () => TechnicalInspectionRepository,
+  { describe, it, expect }: ContractTestApi,
+): void {
+  describe('TechnicalInspectionRepository contract', () => {
+    it('creates an inspection and assigns id/timestamps', async () => {
+      const repo = makeRepository();
+      const created = await repo.create(sampleInspection);
+
+      expect(created.id).toBeTruthy();
+      expect(created.createdAt).toBeTruthy();
+      expect(created.kind).toBe('periodic');
+      expect(created.validUntil).toBe('2028-03-12');
+    });
+
+    it('leaves the optional fields absent rather than null', async () => {
+      const repo = makeRepository();
+      const created = await repo.create({
+        vehicleId: 'vehicle-1',
+        date: '2026-03-12',
+        kind: 'periodic',
+        result: 'major-failure',
+        mileage: 62480,
+        defects: [],
+        attachments: [],
+      });
+
+      const found = await repo.getById(created.id);
+      // A store returning null here would fail zod on the next edit: the
+      // schema says optional, not nullable.
+      expect(found?.centerName).toBe(undefined);
+      expect(found?.reportNumber).toBe(undefined);
+      expect(found?.cost).toBe(undefined);
+      expect(found?.validUntil).toBe(undefined);
+      expect(found?.counterVisitBefore).toBe(undefined);
+      expect(found?.notes).toBe(undefined);
+    });
+
+    it('lists inspections scoped to a vehicle, and the whole fleet at once', async () => {
+      const repo = makeRepository();
+      await repo.create(sampleInspection);
+      await repo.create({ ...sampleInspection, vehicleId: 'vehicle-2' });
+
+      const forVehicle1 = await repo.listByVehicle('vehicle-1');
+      expect(forVehicle1.length).toBe(1);
+      expect((await repo.listAll()).length).toBe(2);
+    });
+
+    it('returns null for an unknown id', async () => {
+      const repo = makeRepository();
+      expect(await repo.getById('does-not-exist')).toBe(null);
+    });
+
+    it('round-trips the défaillances, which are the point of the record', async () => {
+      const repo = makeRepository();
+      const created = await repo.create({
+        ...sampleInspection,
+        result: 'critical-failure',
+        validUntil: undefined,
+        counterVisitBefore: '2026-05-12',
+        defects: [
+          {
+            id: 'defect-1',
+            category: 'braking',
+            severity: 'critical',
+            label: 'Frein de service : efficacité insuffisante',
+            code: '1.2.1.a.1',
+            notes: 'Maître-cylindre à remplacer',
+            repaired: false,
+          },
+          {
+            id: 'defect-2',
+            category: 'lighting',
+            severity: 'minor',
+            label: 'Feu de position arrière gauche défaillant',
+            repaired: true,
+          },
+        ],
+      });
+
+      const found = await repo.getById(created.id);
+      expect(found?.defects.length).toBe(2);
+      expect(found?.defects[0]?.code).toBe('1.2.1.a.1');
+      expect(found?.defects[1]?.repaired).toBe(true);
+      expect(found?.counterVisitBefore).toBe('2026-05-12');
+    });
+
+    it('updates an inspection, as ticking a repaired défaillance does', async () => {
+      const repo = makeRepository();
+      const created = await repo.create({
+        ...sampleInspection,
+        result: 'major-failure',
+        validUntil: undefined,
+        defects: [
+          {
+            id: 'defect-1',
+            category: 'axles-wheels-tyres',
+            severity: 'major',
+            label: 'Pneu avant sous la limite',
+            repaired: false,
+          },
+        ],
+      });
+
+      const updated = await repo.update(created.id, {
+        ...created,
+        defects: created.defects.map((defect) => ({ ...defect, repaired: true })),
+      });
+
+      expect(updated.defects[0]?.repaired).toBe(true);
+      expect(updated.createdAt).toBe(created.createdAt);
+    });
+
+    it('deletes an inspection', async () => {
+      const repo = makeRepository();
+      const created = await repo.create(sampleInspection);
+
+      await repo.delete(created.id);
+      expect(await repo.getById(created.id)).toBe(null);
+    });
+
+    it('cascade-deletes all inspections for a vehicle', async () => {
+      const repo = makeRepository();
+      await repo.create(sampleInspection);
+      await repo.create({ ...sampleInspection, date: '2024-03-08' });
+      await repo.create({ ...sampleInspection, vehicleId: 'vehicle-2' });
+
+      await repo.deleteByVehicle('vehicle-1');
+      expect(await repo.listByVehicle('vehicle-1')).toEqual([]);
+      expect((await repo.listAll()).length).toBe(1);
+    });
+
+    it('replaceAll drops existing inspections and preserves the given ids/timestamps', async () => {
+      const repo = makeRepository();
+      await repo.create(sampleInspection);
+
+      const restored = {
+        ...sampleInspection,
+        id: 'restored-inspection-1',
+        createdAt: '2020-01-01T00:00:00.000Z',
+        updatedAt: '2021-02-03T00:00:00.000Z',
+      };
+      await repo.replaceAll([restored]);
+
+      const all = await repo.listAll();
+      expect(all.length).toBe(1);
+      expect(all[0]).toMatchObject(restored);
+    });
+
+    it('replaceAll with an empty list clears everything', async () => {
+      const repo = makeRepository();
+      await repo.create(sampleInspection);
 
       await repo.replaceAll([]);
       expect(await repo.listAll()).toEqual([]);

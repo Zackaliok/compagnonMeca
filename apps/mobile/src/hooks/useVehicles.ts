@@ -61,6 +61,7 @@ export function useDeleteVehicle() {
     vehicleRepository,
     maintenanceRecordRepository,
     maintenanceReminderRepository,
+    technicalInspectionRepository,
     attachmentStorage,
   } = useRepositories();
   const queryClient = useQueryClient();
@@ -70,14 +71,19 @@ export function useDeleteVehicle() {
       // Read the references before the rows holding them are gone.
       const vehicle = await vehicleRepository.getById(id);
       const records = await maintenanceRecordRepository.listByVehicle(id);
+      const inspections = await technicalInspectionRepository.listByVehicle(id);
 
       await maintenanceRecordRepository.deleteByVehicle(id);
       await maintenanceReminderRepository.deleteByVehicle(id);
+      await technicalInspectionRepository.deleteByVehicle(id);
       await vehicleRepository.delete(id);
 
       await deleteAttachmentBytes(attachmentStorage, [
         vehicle?.photoUri,
         ...records.flatMap((record) => record.attachments.map((attachment) => attachment.uri)),
+        ...inspections.flatMap((inspection) =>
+          inspection.attachments.map((attachment) => attachment.uri),
+        ),
       ]);
     },
     // A vehicle disappearing takes its history and its entretiens à venir

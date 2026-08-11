@@ -10,7 +10,7 @@ import {
 } from '@compagnon-meca/domain';
 import Link from 'next/link';
 
-import { InvoiceLink } from '@/components/InvoiceLink';
+import { InvoiceLink } from '@/components/PdfLink';
 import { Icon } from '@/components/ui/Icon';
 import { SectionLabel } from '@/components/ui/Surface';
 

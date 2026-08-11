@@ -6,7 +6,11 @@ import {
   formatCost,
   formatIsoDate,
   formatMileage,
+  inspectionStatusSeverity,
+  supportsTechnicalInspection,
   vehicleDisplayName,
+  type HealthStatus,
+  type InspectionStatus,
   type SpecSheetRow,
   type Vehicle,
 } from '@compagnon-meca/domain';
@@ -19,15 +23,17 @@ import { MaintenanceList } from '@/components/MaintenanceList';
 import { Page } from '@/components/Page';
 import { Icon } from '@/components/ui/Icon';
 import { ScoreDial } from '@/components/ui/ScoreDial';
-import { Card } from '@/components/ui/Surface';
+import { Card, StatusDot } from '@/components/ui/Surface';
 import { VehicleSilhouette } from '@/components/ui/VehicleSilhouette';
 import { UpcomingEntryRow } from '@/components/UpcomingEntryRow';
 import { describeVehicle } from '@/components/VehicleCard';
 import { useAttachmentUrl } from '@/hooks/useAttachmentUrl';
 import { useVehicleHealth } from '@/hooks/useFleetBriefing';
 import { useDeleteMaintenanceRecord, useMaintenanceRecords } from '@/hooks/useMaintenanceRecords';
+import { useInspectionStanding } from '@/hooks/useTechnicalInspections';
 import { useToday } from '@/hooks/useToday';
 import { useDeleteVehicle, useVehicle } from '@/hooks/useVehicles';
+import { describeInspectionDeadline, inspectionStatusStyles } from '@/lib/inspection-presentation';
 import {
   describeEntryRemaining,
   describeEntryTarget,
@@ -44,6 +50,7 @@ export default function VehicleDetailPage() {
   const { data: vehicle, isLoading } = useVehicle(vehicleId);
   const { data: records } = useMaintenanceRecords(vehicleId);
   const health = useVehicleHealth(vehicleId);
+  const inspectionStanding = useInspectionStanding(vehicleId);
   const deleteVehicle = useDeleteVehicle();
   const deleteRecord = useDeleteMaintenanceRecord(vehicleId);
   const photoUrl = useAttachmentUrl(vehicle?.photoUri);
@@ -292,6 +299,55 @@ export default function VehicleDetailPage() {
               </Fact>
             </Card>
 
+            {supportsTechnicalInspection(vehicle.type) && (
+              <Card className="flex flex-col gap-3.5 p-6">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="font-display text-[15px] font-bold leading-none">
+                    Contrôle technique
+                  </h2>
+                  <Link
+                    href={`/vehicles/${vehicle.id}/controle-technique`}
+                    className={buttonStyles.link}
+                  >
+                    Tout voir
+                  </Link>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <StatusDot status={inspectionTone(inspectionStanding?.status)} />
+                  <span
+                    className={`font-display text-sm font-bold leading-none ${
+                      inspectionStatusStyles[inspectionStanding?.status ?? 'none'].text
+                    }`}
+                  >
+                    {inspectionStatusStyles[inspectionStanding?.status ?? 'none'].label}
+                  </span>
+                </div>
+
+                {inspectionStanding && (
+                  <p className="font-mono text-[11px] leading-relaxed text-foreground-subtle">
+                    {describeInspectionDeadline(inspectionStanding)}
+                  </p>
+                )}
+
+                {inspectionStanding && inspectionStanding.outstandingDefects > 0 && (
+                  <p className="font-sans text-[13px] leading-relaxed text-foreground-muted">
+                    {inspectionStanding.outstandingDefects === 1
+                      ? '1 défaillance à réparer'
+                      : `${inspectionStanding.outstandingDefects} défaillances à réparer`}{' '}
+                    avant la contre-visite.
+                  </p>
+                )}
+
+                <Link
+                  href={`/vehicles/${vehicle.id}/controle-technique/new`}
+                  className={`${buttonStyles.secondary} mt-1 h-11 w-full`}
+                >
+                  Enregistrer un contrôle
+                </Link>
+              </Card>
+            )}
+
             <Card className="flex flex-col gap-3.5 p-6">
               <div className="flex items-baseline justify-between gap-3">
                 <h2 className="font-display text-[15px] font-bold leading-none">
@@ -417,4 +473,9 @@ function Fact({
 /** An expired insurance is the one fact on this list worth turning red. */
 function insuranceTone(vehicle: Vehicle, today: string): 'danger' | undefined {
   return vehicle.insuranceUntil && vehicle.insuranceUntil < today ? 'danger' : undefined;
+}
+
+/** The inspection standing, in the colours the rest of the fiche already uses. */
+function inspectionTone(status: InspectionStatus | undefined): HealthStatus | 'neutral' {
+  return status ? inspectionStatusSeverity(status) : 'neutral';
 }

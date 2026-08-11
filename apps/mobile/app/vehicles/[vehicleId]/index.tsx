@@ -6,6 +6,7 @@ import {
   formatMileage,
   getTotalCost,
   sortByDateDesc,
+  supportsTechnicalInspection,
   vehicleDisplayName,
 } from '@compagnon-meca/domain';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
@@ -23,7 +24,12 @@ import {
   useDeleteMaintenanceRecord,
   useMaintenanceRecords,
 } from '../../../src/hooks/useMaintenanceRecords';
+import { useInspectionStanding } from '../../../src/hooks/useTechnicalInspections';
 import { useDeleteVehicle, useVehicle } from '../../../src/hooks/useVehicles';
+import {
+  describeInspectionDeadline,
+  inspectionStatusStyles,
+} from '../../../src/lib/inspection-presentation';
 import {
   describeEntryRemaining,
   entryProgress,
@@ -41,6 +47,7 @@ export default function VehicleDetailScreen() {
   const { data: vehicle, isLoading } = useVehicle(vehicleId);
   const { data: records } = useMaintenanceRecords(vehicleId);
   const health = useVehicleHealth(vehicleId);
+  const inspectionStanding = useInspectionStanding(vehicleId);
   const deleteVehicle = useDeleteVehicle();
   const deleteRecord = useDeleteMaintenanceRecord(vehicleId);
 
@@ -210,6 +217,36 @@ export default function VehicleDetailScreen() {
                   />
                 )}
               </DetailList>
+
+              {supportsTechnicalInspection(vehicle.type) && (
+                <View className="gap-2.5">
+                  <SectionLabel>Contrôle technique</SectionLabel>
+                  <Link href={`/vehicles/${vehicle.id}/controle-technique`} asChild>
+                    <Pressable
+                      className={`gap-2 rounded-2xl p-4 ${inspectionStatusStyles[inspectionStanding?.status ?? 'none'].fill}`}
+                    >
+                      <Text
+                        className={`font-display text-[15px] font-bold ${inspectionStatusStyles[inspectionStanding?.status ?? 'none'].text}`}
+                      >
+                        {inspectionStatusStyles[inspectionStanding?.status ?? 'none'].label}
+                      </Text>
+                      {inspectionStanding && (
+                        <Text className="font-mono text-[11px] leading-4 text-foreground-muted">
+                          {describeInspectionDeadline(inspectionStanding)}
+                        </Text>
+                      )}
+                      {inspectionStanding && inspectionStanding.outstandingDefects > 0 && (
+                        <Text className="text-[13px] leading-5 text-foreground-muted">
+                          {inspectionStanding.outstandingDefects === 1
+                            ? '1 défaillance à réparer'
+                            : `${inspectionStanding.outstandingDefects} défaillances à réparer`}{' '}
+                          avant la contre-visite.
+                        </Text>
+                      )}
+                    </Pressable>
+                  </Link>
+                </View>
+              )}
 
               <View className="gap-2.5">
                 <SectionLabel>Fiche technique · ce véhicule</SectionLabel>

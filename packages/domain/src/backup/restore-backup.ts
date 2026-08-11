@@ -1,4 +1,6 @@
+import type { Attachment } from '../entities/attachment';
 import type { MaintenanceRecord } from '../entities/maintenance-record';
+import type { TechnicalInspection } from '../entities/technical-inspection';
 import type { Vehicle } from '../entities/vehicle';
 
 import { backupSchema, type Backup } from './backup-schema';
@@ -39,6 +41,8 @@ export interface RestoreSummary {
   maintenanceRecords: number;
   /** Entretiens à venir; always 0 when restoring a v1 file. */
   maintenanceReminders: number;
+  /** Contrôles techniques; always 0 when restoring a v1 or v2 file. */
+  technicalInspections: number;
   /** Photos in the file that couldn't be written back locally. */
   photosSkipped: number;
 }
@@ -52,9 +56,10 @@ export interface RestoreSummary {
  * and mean nothing here.
  *
  * Any attachment the file doesn't carry bytes for is dropped rather than
- * restored as a dangling reference. Invoices are never in the file (see
- * `createBackup`), so restoring replaces them with nothing — which is why
- * both apps warn that a restore is a full replacement.
+ * restored as a dangling reference. PDFs are never in the file (see
+ * `createBackup`), so restoring replaces factures and procès-verbaux with
+ * nothing — which is why both apps warn that a restore is a full
+ * replacement.
  */
 export async function restoreBackup(
   backup: Backup,
@@ -62,12 +67,14 @@ export async function restoreBackup(
     vehicleRepository,
     maintenanceRecordRepository,
     maintenanceReminderRepository,
+    technicalInspectionRepository,
     attachmentStorage,
   }: BackupSources,
 ): Promise<RestoreSummary> {
   const supersededUris = await collectStoredAttachmentUris(
     vehicleRepository,
     maintenanceRecordRepository,
+    technicalInspectionRepository,
   );
 
   const uriRemap = new Map<string, string>();
@@ -82,20 +89,30 @@ export async function restoreBackup(
     }
   }
 
+  const remapAttachments = (attachments: readonly Attachment[]): Attachment[] =>
+    attachments.flatMap((attachment) => {
+      const uri = uriRemap.get(attachment.uri);
+      return uri ? [{ ...attachment, uri }] : [];
+    });
+
   const vehicles: Vehicle[] = backup.vehicles.map((vehicle) => ({
     ...vehicle,
     photoUri: vehicle.photoUri ? uriRemap.get(vehicle.photoUri) : undefined,
   }));
   const maintenanceRecords: MaintenanceRecord[] = backup.maintenanceRecords.map((record) => ({
     ...record,
-    attachments: record.attachments.flatMap((attachment) => {
-      const uri = uriRemap.get(attachment.uri);
-      return uri ? [{ ...attachment, uri }] : [];
-    }),
+    attachments: remapAttachments(record.attachments),
   }));
+  const technicalInspections: TechnicalInspection[] = backup.technicalInspections.map(
+    (inspection) => ({
+      ...inspection,
+      attachments: remapAttachments(inspection.attachments),
+    }),
+  );
 
   await vehicleRepository.replaceAll(vehicles);
   await maintenanceRecordRepository.replaceAll(maintenanceRecords);
+  await technicalInspectionRepository.replaceAll(technicalInspections);
   // Ids are preserved above, so the `anchorRecordId` each milestone was
   // projected from still points at the right record on the new device.
   await maintenanceReminderRepository.replaceAll(backup.maintenanceReminders);
@@ -111,6 +128,7 @@ export async function restoreBackup(
     vehicles: vehicles.length,
     maintenanceRecords: maintenanceRecords.length,
     maintenanceReminders: backup.maintenanceReminders.length,
+    technicalInspections: technicalInspections.length,
     photosSkipped,
   };
 }
@@ -118,16 +136,23 @@ export async function restoreBackup(
 async function collectStoredAttachmentUris(
   vehicleRepository: BackupSources['vehicleRepository'],
   maintenanceRecordRepository: BackupSources['maintenanceRecordRepository'],
+  technicalInspectionRepository: BackupSources['technicalInspectionRepository'],
 ): Promise<Set<string>> {
   const vehicles = await vehicleRepository.list();
   const recordsPerVehicle = await Promise.all(
     vehicles.map((vehicle) => maintenanceRecordRepository.listByVehicle(vehicle.id)),
+  );
+  const inspectionsPerVehicle = await Promise.all(
+    vehicles.map((vehicle) => technicalInspectionRepository.listByVehicle(vehicle.id)),
   );
 
   return new Set(
     [
       ...vehicles.map((vehicle) => vehicle.photoUri),
       ...recordsPerVehicle.flat().flatMap((record) => record.attachments.map((a) => a.uri)),
+      ...inspectionsPerVehicle
+        .flat()
+        .flatMap((inspection) => inspection.attachments.map((a) => a.uri)),
     ].filter((uri): uri is string => Boolean(uri)),
   );
 }
