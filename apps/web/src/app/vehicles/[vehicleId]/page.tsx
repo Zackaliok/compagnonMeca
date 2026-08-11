@@ -12,10 +12,11 @@ import {
 } from '@compagnon-meca/domain';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { ExportVehicleCsvButton } from '@/components/ExportVehicleCsvButton';
 import { MaintenanceList } from '@/components/MaintenanceList';
+import { OdometerDialog } from '@/components/OdometerDialog';
 import { Page } from '@/components/Page';
 import { Icon } from '@/components/ui/Icon';
 import { ScoreDial } from '@/components/ui/ScoreDial';
@@ -40,6 +41,7 @@ export default function VehicleDetailPage() {
   const { vehicleId } = useParams<{ vehicleId: string }>();
   const router = useRouter();
   const today = useToday();
+  const [odometerOpen, setOdometerOpen] = useState(false);
 
   const { data: vehicle, isLoading } = useVehicle(vehicleId);
   const { data: records } = useMaintenanceRecords(vehicleId);
@@ -150,7 +152,12 @@ export default function VehicleDetailPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <SpecTile label="Compteur" value={formatMileage(vehicle.currentMileage)} />
+                <SpecTile
+                  label="Compteur"
+                  value={formatMileage(vehicle.currentMileage)}
+                  onClick={() => setOdometerOpen(true)}
+                  actionLabel="Relever le compteur"
+                />
                 <SpecTile
                   label="Moteur"
                   value={
@@ -331,6 +338,14 @@ export default function VehicleDetailPage() {
           </div>
         </div>
       </div>
+
+      {odometerOpen && (
+        <OdometerDialog
+          vehicle={vehicle}
+          records={records ?? []}
+          onClose={() => setOdometerOpen(false)}
+        />
+      )}
     </Page>
   );
 }
@@ -376,16 +391,48 @@ function SpecSheetColumn({
   );
 }
 
-function SpecTile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-2 rounded-lg bg-surface-muted px-4 py-3.5">
-      <span className="font-mono text-[9px] uppercase leading-none tracking-[0.1em] text-foreground-subtle">
+/**
+ * One of the four figures under the portrait. The compteur one is a
+ * button: it is the single field of the fiche that changes on its own
+ * between two entretiens, so it gets edited where it is read.
+ */
+function SpecTile({
+  label,
+  value,
+  onClick,
+  actionLabel,
+}: {
+  label: string;
+  value: string;
+  onClick?: () => void;
+  actionLabel?: string;
+}) {
+  const inside = (
+    <>
+      <span className="flex items-center justify-between gap-2 font-mono text-[9px] uppercase leading-none tracking-[0.1em] text-foreground-subtle">
         {label}
+        {onClick && <Icon name="edit" size={11} />}
       </span>
       <span className="truncate font-display text-[15px] font-bold leading-none text-foreground">
         {value}
       </span>
-    </div>
+    </>
+  );
+
+  const shape = 'flex flex-col gap-2 rounded-lg bg-surface-muted px-4 py-3.5';
+
+  return onClick ? (
+    <button
+      type="button"
+      onClick={onClick}
+      title={actionLabel}
+      aria-label={actionLabel}
+      className={`${shape} text-left transition-colors hover:bg-accent-soft`}
+    >
+      {inside}
+    </button>
+  ) : (
+    <div className={shape}>{inside}</div>
   );
 }
 
