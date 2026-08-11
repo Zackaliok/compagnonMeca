@@ -28,16 +28,19 @@ export function useExportBackupJson() {
  * the file contents on mobile besides sharing them.
  */
 export function useShareVehicleCsv() {
-  const { vehicleRepository, maintenanceRecordRepository } = useRepositories();
+  const { vehicleRepository, maintenanceRecordRepository, technicalInspectionRepository } =
+    useRepositories();
   return useMutation({
     mutationFn: async (vehicleId: string) => {
       const vehicle = await vehicleRepository.getById(vehicleId);
       if (!vehicle) throw new Error('Véhicule introuvable.');
 
       const maintenanceRecords = await maintenanceRecordRepository.listByVehicle(vehicleId);
+      const technicalInspections = await technicalInspectionRepository.listByVehicle(vehicleId);
       const contents = exportVehicleMaintenanceCsv({
         vehicle,
         maintenanceRecords,
+        technicalInspections,
         vehicleTypeLabels,
       });
 

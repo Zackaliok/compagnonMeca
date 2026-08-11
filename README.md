@@ -71,6 +71,15 @@ Un hook pre-commit (Husky + lint-staged) relance automatiquement ESLint/Prettier
 
 Pas de notification hors application (ni push mobile, ni notification navigateur) : les rappels sont dans l'application. Voir [ADR 0007](docs/adr/0007-maintenance-milestones-vs-planned-entretiens.md) pour ce choix et le reste des décisions de la v2, et [docs/adr/](docs/adr/) pour ce qui a été volontairement laissé de côté pour plus tard.
 
+**v3** : le contrôle technique, pour les voitures et les motos.
+
+- **Un contrôle par visite**, avec sa nature (périodique, contre-visite, volontaire), son verdict (favorable, défaillances majeures, défaillances critiques), le centre, le kilométrage relevé, le coût et le n° de procès-verbal.
+- **Toutes les défaillances, en détail** : une ligne par point noté sur le PV — la fonction contrôlée, la gravité, le libellé tel qu'il est écrit, le code de la nomenclature, une note. Y compris les mineures, qui n'obligent à rien mais deviennent majeures au contrôle suivant. Chacune se coche « réparée » au fil des travaux, sans disparaître de l'historique.
+- **Le vrai procès-verbal en pièce jointe** (PDF), au même régime que les factures d'entretien : il reste sur l'appareil. Les défaillances saisies, elles, partent dans la sauvegarde et dans le carnet CSV.
+- **L'échéance suivie** : la fiche du véhicule dit s'il est en règle, jusqu'à quand, ou combien de défaillances restent à réparer avant la contre-visite. L'application propose une date d'après la périodicité habituelle (2 ans pour une voiture, 3 pour une moto) sans jamais l'imposer — c'est le PV qui fait foi.
+
+Voir [ADR 0013](docs/adr/0013-controle-technique-entite-dediee.md) pour pourquoi c'est une entité à part et pourquoi un vélo n'en a pas.
+
 **Fiche véhicule** : au-delà de la marque et du modèle, un véhicule peut être décrit — type de moteur, roues motrices, carburant, cycle 2/4 temps, cylindres, puissance, couple, boîte de vitesses, portes, places, diamètre des jantes. Tout est facultatif et replié par défaut : le formulaire ne pose que les questions qui valent pour le véhicule en cours (une moto n'a pas de portes, une électrique n'a pas de cylindres), et un bouton reprend du registre européen ce qu'il connaît du modèle sans jamais l'imposer. Ce qui est renseigné apparaît sur la fiche technique et part dans le carnet d'entretien CSV. Voir [ADR 0012](docs/adr/0012-informations-avancees-optionnelles.md).
 
 **Compteur** : le kilométrage se relève depuis la tuile « Compteur » de la fiche, sans repasser par le formulaire — c'est le seul champ qui change tout seul entre deux entretiens, et celui dont dépendent toutes les échéances au km. Le champ s'ouvre pré-rempli, avec des incréments dimensionnés au type de véhicule et, quand l'historique le permet, le chiffre que le compteur devrait afficher aujourd'hui. Un relevé sous ce qui est déjà connu est refusé, un bond invraisemblable est signalé sans être bloqué. Voir [ADR 0013](docs/adr/0013-releve-compteur-edition-de-la-fiche.md).

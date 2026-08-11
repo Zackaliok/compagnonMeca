@@ -2,7 +2,13 @@ import { z } from 'zod';
 
 import { isoDateTimeSchema } from './primitives';
 
-export const ATTACHMENT_KINDS = ['photo', 'invoice'] as const;
+/**
+ * `invoice` is the garage's bill for a maintenance record; `inspection-report`
+ * is the procès-verbal handed over at a contrôle technique. Both are PDFs the
+ * user did not author, kept apart because they hang off different entities and
+ * are offered under different names.
+ */
+export const ATTACHMENT_KINDS = ['photo', 'invoice', 'inspection-report'] as const;
 export type AttachmentKind = (typeof ATTACHMENT_KINDS)[number];
 
 export const attachmentSchema = z.object({

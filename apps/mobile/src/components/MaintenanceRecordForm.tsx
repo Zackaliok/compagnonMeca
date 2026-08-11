@@ -7,7 +7,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } fro
 
 import { ChipButton } from './ui/Chip';
 import { FormTextField } from './FormTextField';
-import { InvoiceField } from './InvoiceField';
+import { INVOICE_STRINGS, PdfAttachmentField } from './PdfAttachmentField';
 import { ScreenHeader } from './ui/ScreenHeader';
 import { SectionLabel } from './ui/Surface';
 
@@ -131,8 +131,10 @@ export function MaintenanceRecordForm({
           numberOfLines={3}
         />
 
-        <InvoiceField
-          invoice={getInvoice({ attachments })}
+        <PdfAttachmentField
+          kind="invoice"
+          strings={INVOICE_STRINGS}
+          attachment={getInvoice({ attachments })}
           onChange={(invoice) =>
             setValue('attachments', withInvoice(attachments, invoice), { shouldDirty: true })
           }

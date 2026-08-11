@@ -3,7 +3,7 @@ import { formatCost, formatMileage, getInvoice, sortByDateDesc } from '@compagno
 import { Link } from 'expo-router';
 import { Alert, Pressable, Text, View } from 'react-native';
 
-import { openInvoice } from '../lib/open-invoice';
+import { openInvoice } from '../lib/open-pdf';
 
 export function MaintenanceList({
   vehicleId,

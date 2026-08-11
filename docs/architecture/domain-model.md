@@ -6,8 +6,11 @@ Défini dans `packages/domain/src/entities/` (types) et `packages/domain/src/sch
 erDiagram
     Vehicle ||--o{ MaintenanceRecord : "a un historique de"
     Vehicle ||--o{ MaintenanceReminder : "a des entretiens à venir"
+    Vehicle ||--o{ TechnicalInspection : "a passé (auto/moto)"
     MaintenanceReminder }o--o| MaintenanceRecord : "projeté depuis / validé par"
     MaintenanceRecord ||--o{ Attachment : "peut avoir des"
+    TechnicalInspection ||--o{ InspectionDefect : "relève"
+    TechnicalInspection ||--o| Attachment : "peut avoir un PV"
     Vehicle ||--o| Attachment : "peut avoir une photo"
 
     Vehicle {
@@ -71,10 +74,37 @@ erDiagram
         string updatedAt
     }
 
+    TechnicalInspection {
+        string id PK "uuid (nanoid)"
+        string vehicleId FK "voiture ou moto uniquement"
+        string date "AAAA-MM-JJ"
+        string kind "periodic | counter-visit | voluntary"
+        string result "pass (A) | major-failure (S) | critical-failure (R)"
+        number mileage "kilométrage relevé au contrôle"
+        string centerName "optionnel : le centre agréé"
+        string reportNumber "optionnel : le n° du procès-verbal"
+        number cost "optionnel"
+        string validUntil "optionnel, AAAA-MM-JJ : jusqu'à quand le véhicule est en règle"
+        string counterVisitBefore "optionnel, AAAA-MM-JJ : date limite après un refus"
+        string notes "optionnel : les observations du contrôleur"
+        string createdAt
+        string updatedAt
+    }
+
+    InspectionDefect {
+        string id PK "uuid (nanoid)"
+        string category "identification | braking | steering | visibility | lighting | axles-wheels-tyres | chassis | equipment | nuisances | other"
+        string severity "minor | major | critical"
+        string label "texte libre : le libellé du PV"
+        string code "optionnel : le code de la nomenclature, 5.2.3.a.1"
+        string notes "optionnel"
+        bool repaired "réparée depuis"
+    }
+
     Attachment {
         string id PK "uuid (nanoid)"
         string uri "référence opaque : Blob (web) ou fichier (mobile)"
-        string kind "photo | invoice"
+        string kind "photo | invoice | inspection-report"
         string fileName "optionnel : le nom d'origine du fichier"
         string createdAt
     }
@@ -86,7 +116,12 @@ erDiagram
 - **`title` en texte libre** sur `MaintenanceRecord` plutôt qu'une énumération fermée : la variété réelle des interventions mécaniques (vidange, plaquettes avant, changement de chaîne, révision des 20 000 km...) est trop large pour être figée en v1.
 - **`Attachment` n'est pas une vraie table dans le stockage** : c'est une abstraction du domaine. Chaque plateforme la représente différemment — voir [docs/architecture/data-layer.md](data-layer.md#où-regarder-le-code) : web stocke le `Blob` dans une table Dexie dédiée, mobile stocke un fichier via `expo-file-system` et ne garde que le chemin. `photoUri` sur `Vehicle` et les pièces jointes d'un `MaintenanceRecord` sont juste des références (`uri`) vers ce stockage, résolues via l'interface `AttachmentStorage`.
 - **Une facture au maximum par entretien** : `attachments` est un tableau, mais la règle « au plus un `kind: 'invoice'` » est portée par le domaine (`packages/domain/src/attachments/invoice.ts`) et non par le type. Le garage remet un document par intervention ; laisser l'utilisateur en empiler trois ne ferait que créer la question « laquelle est la bonne ? ». Joindre une facture remplace la précédente, et les octets remplacés sont supprimés à l'enregistrement de la fiche — pas au moment du choix du fichier, sinon abandonner le formulaire casserait le lien de la facture déjà en place.
-- **Les factures ne sortent pas de l'appareil** : ni dans la sauvegarde JSON, ni dans le carnet CSV — voir [backup-and-export.md](backup-and-export.md#et-les-factures-).
+- **Les factures et les procès-verbaux ne sortent pas de l'appareil** : ni dans la sauvegarde JSON, ni dans le carnet CSV — voir [backup-and-export.md](backup-and-export.md#et-les-factures-). Les défaillances, elles, sont des données du domaine : elles partent dans les deux.
+- **`TechnicalInspection` n'existe que pour les voitures et les motos** : `supportsTechnicalInspection` (`packages/domain/src/inspections/eligibility.ts`) est la seule autorité sur la question, et les deux applications s'y réfèrent plutôt que de tester `type === 'car'` chacune de leur côté. Le schéma, lui, ne peut pas l'imposer — il ne voit qu'un `vehicleId`. Voir [ADR 0013](../adr/0013-controle-technique-entite-dediee.md).
+- **`InspectionDefect` est intégré au contrôle, pas stocké à part** : une défaillance n'a aucune existence hors du procès-verbal qui l'a relevée, n'est jamais interrogée pour elle-même, et se compte en unités par contrôle. Web la sérialise dans la ligne Dexie, mobile dans une colonne JSON — comme les pièces jointes, et pour les mêmes raisons.
+- **`label` en texte libre sur une défaillance**, avec `code` à côté : la nomenclature officielle compte plusieurs centaines d'entrées et change avec la réglementation. La recopier serait la figer, et une liste déroulante incomplète oblige à choisir « autre » pour la moitié des cas. `category` et `severity`, elles, sont fermées : ce sont elles qui décident de ce que l'application affiche.
+- **`repaired` garde la défaillance plutôt que de l'effacer** : le PV ne se réécrit pas, et savoir qu'un pneu a été changé après un refus vaut mieux que de ne plus rien savoir du refus.
+- **`validUntil` et `counterVisitBefore` sont saisis, pas calculés** : `suggestValidUntil` propose une date d'après la périodicité du type de véhicule (24 mois pour une voiture, 36 pour une moto) mais le formulaire ne la remplit que si l'utilisateur la demande. Un véhicule de collection, un utilitaire ou un PV étranger suivent d'autres règles, et c'est le document qui fait foi.
 - **`registration` (immatriculation) est optionnel** : les vélos et autres véhicules non motorisés n'en ont pas.
 - **Les informations avancées sont plates, fermées et facultatives** : onze champs optionnels (`engineType` → `wheelDiameterIn`) portés directement par `Vehicle` plutôt que par un sous-objet, avec des listes fermées pour tout ce qui s'énumère. Les formulaires les replient par défaut et n'en affichent que ce qui a du sens pour le véhicule en cours — `isTechFieldRelevant` (`packages/domain/src/entities/vehicle-tech.ts`) décide, à partir du type et du type de moteur. Le schéma, lui, ne valide pas cette pertinence : un champ devenu hors sujet est masqué, pas effacé. Voir [ADR 0012](../adr/0012-informations-avancees-optionnelles.md).
 - **`MaintenanceReminder` porte deux comportements sous un seul type** : une date choisie par l'utilisateur ne bouge jamais, un jalon projeté glisse d'une semaine à chaque rappel non validé. `kind` est ce qui les sépare, et le reste des champs (`ruleKey`, `anchorRecordId`, `postponedCount`) n'a de sens que pour le second. Voir [ADR 0007](../adr/0007-maintenance-milestones-vs-planned-entretiens.md) et [maintenance-planning.md](maintenance-planning.md).

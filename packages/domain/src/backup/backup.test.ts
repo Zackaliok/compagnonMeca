@@ -4,6 +4,7 @@ import type { VehicleInput } from '../schemas/vehicle.schema';
 import { InMemoryAttachmentStorage } from '../testing/in-memory-attachment-storage';
 import { InMemoryMaintenanceRecordRepository } from '../testing/in-memory-maintenance-record-repository';
 import { InMemoryMaintenanceReminderRepository } from '../testing/in-memory-maintenance-reminder-repository';
+import { InMemoryTechnicalInspectionRepository } from '../testing/in-memory-technical-inspection-repository';
 import { InMemoryVehicleRepository } from '../testing/in-memory-vehicle-repository';
 
 import { BACKUP_FORMAT, BACKUP_VERSION } from './backup-schema';
@@ -23,6 +24,7 @@ function makeSources(): BackupSources & { attachmentStorage: InMemoryAttachmentS
     vehicleRepository: new InMemoryVehicleRepository(),
     maintenanceRecordRepository: new InMemoryMaintenanceRecordRepository(),
     maintenanceReminderRepository: new InMemoryMaintenanceReminderRepository(),
+    technicalInspectionRepository: new InMemoryTechnicalInspectionRepository(),
     attachmentStorage: new InMemoryAttachmentStorage(),
   };
 }
@@ -107,6 +109,59 @@ describe('createBackup', () => {
     expect(serializeBackup(backup)).not.toContain('JVBER');
   });
 
+  it('captures the contrôles techniques, défaillances included', async () => {
+    const sources = makeSources();
+    const vehicle = await sources.vehicleRepository.create(sampleVehicle);
+    await sources.technicalInspectionRepository.create({
+      vehicleId: vehicle.id,
+      date: '2026-03-12',
+      kind: 'periodic',
+      result: 'major-failure',
+      mileage: 30500,
+      counterVisitBefore: '2026-05-12',
+      defects: [
+        {
+          id: 'defect-1',
+          category: 'braking',
+          severity: 'major',
+          label: 'Frein arrière : efficacité insuffisante',
+          repaired: false,
+        },
+      ],
+      attachments: [],
+    });
+
+    const backup = await createBackup(sources);
+
+    expect(backup.technicalInspections).toHaveLength(1);
+    expect(backup.technicalInspections[0]?.defects[0]?.label).toBe(
+      'Frein arrière : efficacité insuffisante',
+    );
+  });
+
+  it("leaves an inspection's report PDF out, reference and bytes alike", async () => {
+    const sources = makeSources();
+    const vehicle = await sources.vehicleRepository.create(sampleVehicle);
+    const report = await sources.attachmentStorage.saveData(
+      { mimeType: 'application/pdf', base64: 'JVBER' },
+      'inspection-report',
+    );
+    await sources.technicalInspectionRepository.create({
+      vehicleId: vehicle.id,
+      date: '2026-03-12',
+      kind: 'periodic',
+      result: 'pass',
+      mileage: 30500,
+      defects: [],
+      attachments: [report],
+    });
+
+    const backup = await createBackup(sources);
+
+    expect(backup.technicalInspections[0]?.attachments).toEqual([]);
+    expect(serializeBackup(backup)).not.toContain('JVBER');
+  });
+
   it('still exports a vehicle whose photo bytes have gone missing', async () => {
     const sources = makeSources();
     await sources.vehicleRepository.create({ ...sampleVehicle, photoUri: 'dangling-uri' });
@@ -144,6 +199,7 @@ describe('parseBackup', () => {
       vehicles: [],
       maintenanceRecords: [],
       maintenanceReminders: [],
+      technicalInspections: [],
       photos: {},
     });
 
@@ -172,6 +228,24 @@ describe('parseBackup', () => {
     expect(parsed.version).toBe(BACKUP_VERSION);
     expect(parsed.vehicles).toHaveLength(1);
     expect(parsed.maintenanceReminders).toEqual([]);
+    expect(parsed.technicalInspections).toEqual([]);
+  });
+
+  it('still reads a v2 file, and gives it an empty list of contrôles techniques', () => {
+    const v2 = JSON.stringify({
+      format: BACKUP_FORMAT,
+      version: 2,
+      exportedAt: '2026-07-29T00:00:00.000Z',
+      vehicles: [],
+      maintenanceRecords: [],
+      maintenanceReminders: [],
+      photos: {},
+    });
+
+    const parsed = parseBackup(v2);
+
+    expect(parsed.version).toBe(BACKUP_VERSION);
+    expect(parsed.technicalInspections).toEqual([]);
   });
 });
 
@@ -196,6 +270,7 @@ describe('restoreBackup', () => {
       vehicles: 1,
       maintenanceRecords: 1,
       maintenanceReminders: 0,
+      technicalInspections: 0,
       photosSkipped: 0,
     });
     expect(await target.vehicleRepository.getById(vehicle.id)).toMatchObject({
@@ -229,6 +304,42 @@ describe('restoreBackup', () => {
     expect(await target.maintenanceReminderRepository.getById(reminder.id)).toMatchObject({
       id: reminder.id,
       status: 'dismissed',
+    });
+  });
+
+  it('round-trips a contrôle technique, its défaillances and its échéance', async () => {
+    const source = makeSources();
+    const vehicle = await source.vehicleRepository.create(sampleVehicle);
+    const inspection = await source.technicalInspectionRepository.create({
+      vehicleId: vehicle.id,
+      date: '2026-03-12',
+      kind: 'periodic',
+      result: 'critical-failure',
+      mileage: 30500,
+      centerName: 'Autosur Vitrolles',
+      counterVisitBefore: '2026-05-12',
+      defects: [
+        {
+          id: 'defect-1',
+          category: 'axles-wheels-tyres',
+          severity: 'critical',
+          label: 'Pneu avant : toile apparente',
+          code: '5.2.3.a.1',
+          repaired: false,
+        },
+      ],
+      attachments: [],
+    });
+    const file = serializeBackup(await createBackup(source));
+
+    const target = makeSources();
+    const summary = await restoreBackup(parseBackup(file), target);
+
+    expect(summary.technicalInspections).toBe(1);
+    expect(await target.technicalInspectionRepository.getById(inspection.id)).toMatchObject({
+      id: inspection.id,
+      counterVisitBefore: '2026-05-12',
+      centerName: 'Autosur Vitrolles',
     });
   });
 
