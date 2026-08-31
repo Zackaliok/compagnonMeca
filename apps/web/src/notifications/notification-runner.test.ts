@@ -142,3 +142,17 @@ describe('startNotificationRunner', () => {
     expect(showNotification).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('the missed-rappel window', () => {
+  it('shows one that came due while the browser was closed, then leaves the queue clean', async () => {
+    // The case the grace window exists for: due at 8h30, machine off,
+    // opened at 9h. The sync that follows would have cancelled it — its
+    // instant has passed — which is why the flush runs first.
+    await queue(notification({ deliverAt: '2026-06-17T06:30:00.000Z' }));
+
+    const shown = await flushDueNotifications(db, new Date('2026-06-17T07:00:00.000Z'));
+
+    expect(shown.map((item) => item.key)).toEqual(['maintenance:r1']);
+    expect(await db.notificationQueue.count()).toBe(0);
+  });
+});

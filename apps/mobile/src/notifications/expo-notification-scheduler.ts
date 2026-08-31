@@ -1,12 +1,12 @@
 import {
   NOTIFICATION_CHANNEL_DEFINITIONS,
+  notificationDigest,
   type AppNotification,
   type NotificationChannelDefinition,
   type NotificationPermission,
   type NotificationScheduler,
   type ScheduledNotificationRef,
 } from '@compagnon-meca/domain';
-import { notificationDigest } from '@compagnon-meca/domain';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 

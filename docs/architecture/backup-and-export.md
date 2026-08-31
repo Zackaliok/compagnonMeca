@@ -86,6 +86,12 @@ L'export laisse tomber la référence en même temps que les octets (`withoutPdf
 
 Les **défaillances**, en revanche, ne sont pas des pièces jointes : ce sont des données du domaine, saisies dans l'application. Elles partent dans la sauvegarde JSON _et_ dans le carnet CSV. C'est précisément pourquoi le formulaire demande de les recopier plutôt que de se contenter du PDF.
 
+### Et les réglages de l'appareil ?
+
+Le thème, le jour où le résumé de lancement a été vu, les préférences de notification et la file de notifications **ne sont dans aucun des deux formats non plus**, et volontairement.
+
+Ce sont des faits d'appareil, pas des données de flotte. Une autorisation de notifier se donne par installation : restaurer « notifications activées, à 8h30 » sur un nouveau téléphone produirait soit un mensonge (l'appareil n'a jamais rien demandé), soit une application qui se met à notifier quelqu'un qui n'a rien accepté. Chacun de ces réglages vit donc dans le stockage clé/valeur de son application — `localStorage` sur le web, `expo-sqlite/kv-store` sur mobile — et jamais dans un repository. La file de notifications, elle, est reconstruite depuis la flotte à chaque lancement : la sauvegarder n'aurait aucun sens. Voir [notifications.md](notifications.md).
+
 ### Restauration = remplacement complet
 
 `restoreBackup()` écrase tout ce qui est stocké. Choix retenu parce que c'est le comportement attendu d'une restauration de sauvegarde et qu'il est prévisible — une fusion demanderait de trancher les conflits, avec un résultat difficile à anticiper pour l'utilisateur.

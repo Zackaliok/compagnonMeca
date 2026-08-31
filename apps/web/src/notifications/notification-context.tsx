@@ -25,7 +25,7 @@ import {
   readNotificationPreferences,
   storeNotificationPreferences,
 } from './notification-preferences-storage';
-import { startNotificationRunner } from './notification-runner';
+import { flushDueNotifications, startNotificationRunner } from './notification-runner';
 import { notificationServiceWorker } from './service-worker';
 import { WebNotificationScheduler } from './web-notification-scheduler';
 
@@ -92,9 +92,21 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   useEffect(() => startNotificationRunner(db), [db]);
 
   const sync = useCallback(
-    (next: NotificationPreferences = preferences) =>
-      runNotificationSync({ scheduler, repositories, preferences: next }),
-    [preferences, repositories, scheduler],
+    async (next: NotificationPreferences = preferences) => {
+      // Drain before re-planning, and in that order deliberately: a
+      // rappel that came due while the browser was closed is still worth
+      // showing, and the plan about to be computed no longer contains it
+      // — its instant has passed, so the sync would simply cancel it.
+      // Skipped when switching off, so the last act of disabling
+      // notifications is never to fire one.
+      if (next.enabled) {
+        await flushDueNotifications(db).catch((error: unknown) => {
+          console.warn('Could not flush the notification queue', error);
+        });
+      }
+      return runNotificationSync({ scheduler, repositories, preferences: next });
+    },
+    [db, preferences, repositories, scheduler],
   );
 
   const apply = useCallback(
