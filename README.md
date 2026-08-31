@@ -26,6 +26,7 @@ Les deux applications sont indépendantes (pas de code UI partagé) mais consomm
 - [docs/architecture/data-layer.md](docs/architecture/data-layer.md) — couche de données et couture vers un futur backend, avec diagrammes
 - [docs/architecture/domain-model.md](docs/architecture/domain-model.md) — modèle de données (entités, relations)
 - [docs/architecture/maintenance-planning.md](docs/architecture/maintenance-planning.md) — rappels automatiques, jalons glissants et score santé, avec diagrammes
+- [docs/architecture/notifications.md](docs/architecture/notifications.md) — notifications système : la couche générique, le point d'extension et les deux plateformes
 - [docs/architecture/backup-and-export.md](docs/architecture/backup-and-export.md) — sauvegarde JSON, restauration et carnet d'entretien CSV par véhicule
 - READMEs par package : [packages/domain](packages/domain/README.md), [packages/design-tokens](packages/design-tokens/README.md), [apps/web](apps/web/README.md), [apps/mobile](apps/mobile/README.md)
 
@@ -69,7 +70,7 @@ Un hook pre-commit (Husky + lint-staged) relance automatiquement ESLint/Prettier
 - **Résumé au lancement** : une fois par jour au plus, et seulement s'il y a quelque chose à dire, une fenêtre récapitule ce qui attend chaque véhicule.
 - **Score santé** par véhicule et pour la flotte — non pas « est-ce un bon véhicule ? » mais « est-ce que quelque chose attend ? ».
 
-Pas de notification hors application (ni push mobile, ni notification navigateur) : les rappels sont dans l'application. Voir [ADR 0007](docs/adr/0007-maintenance-milestones-vs-planned-entretiens.md) pour ce choix et le reste des décisions de la v2, et [docs/adr/](docs/adr/) pour ce qui a été volontairement laissé de côté pour plus tard.
+Voir [ADR 0007](docs/adr/0007-maintenance-milestones-vs-planned-entretiens.md) pour ces choix et le reste des décisions de la v2, et [docs/adr/](docs/adr/) pour ce qui a été volontairement laissé de côté pour plus tard.
 
 **v3** : le contrôle technique, pour les voitures et les motos.
 
@@ -83,5 +84,13 @@ Voir [ADR 0013](docs/adr/0013-controle-technique-entite-dediee.md) pour pourquoi
 **Fiche véhicule** : au-delà de la marque et du modèle, un véhicule peut être décrit — type de moteur, roues motrices, carburant, cycle 2/4 temps, cylindres, puissance, couple, boîte de vitesses, portes, places, diamètre des jantes. Tout est facultatif et replié par défaut : le formulaire ne pose que les questions qui valent pour le véhicule en cours (une moto n'a pas de portes, une électrique n'a pas de cylindres), et un bouton reprend du registre européen ce qu'il connaît du modèle sans jamais l'imposer. Ce qui est renseigné apparaît sur la fiche technique et part dans le carnet d'entretien CSV. Voir [ADR 0012](docs/adr/0012-informations-avancees-optionnelles.md).
 
 **Compteur** : le kilométrage se relève depuis la tuile « Compteur » de la fiche, sans repasser par le formulaire — c'est le seul champ qui change tout seul entre deux entretiens, et celui dont dépendent toutes les échéances au km. Le champ s'ouvre pré-rempli, avec des incréments dimensionnés au type de véhicule et, quand l'historique le permet, le chiffre que le compteur devrait afficher aujourd'hui. Un relevé sous ce qui est déjà connu est refusé, un bond invraisemblable est signalé sans être bloqué. Voir [ADR 0013](docs/adr/0013-releve-compteur-edition-de-la-fiche.md).
+
+**Notifications** : les rappels sortent de l'application. Une notification tombe sur le téléphone — ou sur le navigateur — quand une échéance approche, à l'heure choisie et avec le préavis choisi, sans qu'il faille penser à ouvrir quoi que ce soit.
+
+- **Tout est calculé et programmé sur l'appareil.** Ce sont des notifications _locales_ : le téléphone tient lui-même la file et déclenche à l'heure dite, application fermée, sans réseau. Rien ne sort de l'appareil, aucun serveur n'est au courant de votre flotte — c'est la seule forme de notification compatible avec une application qui ne stocke rien en ligne.
+- **Deux catégories aujourd'hui**, chacune avec son interrupteur : les rappels d'entretien, et les échéances de contrôle technique. Le contrôle technique est annoncé au moins un mois à l'avance quel que soit le préavis choisi — le temps d'appeler un centre.
+- **Jamais plus d'un rappel par semaine** pour la même chose, exactement comme les jalons dans l'application. Un entretien enregistré fait disparaître le rappel qui allait avec.
+- **Éteintes par défaut**, allumées depuis Réglages (web) ou Profil (mobile). L'invite du système ne se présente qu'une fois : l'application ne la dépense pas au premier lancement.
+- **La couche est générique** : ajouter un type de notification, c'est écrire une source et l'inscrire dans un registre — le reste (autorisations, interrupteurs, file du système) est déjà là. Voir [ADR 0014](docs/adr/0014-notifications-systeme-locales-et-generiques.md) et [docs/architecture/notifications.md](docs/architecture/notifications.md).
 
 **Identité visuelle** : les deux applications suivent la même maquette — neutres chauds, accent orange, chiffres en monospace, silhouettes de véhicules — chacune dans sa forme. Le mobile a une barre d'onglets et un ajout en trois étapes ; le web une barre latérale permanente, un en-tête par écran et des panneaux à deux colonnes. La palette vit dans `packages/design-tokens` et les écrans ne nomment que des rôles (`bg-surface`), ce qui a permis de la déplacer deux fois sans en toucher un seul. Voir [ADR 0009](docs/adr/0009-web-adopts-the-maquette.md), [apps/web](apps/web/README.md) et [apps/mobile](apps/mobile/README.md).

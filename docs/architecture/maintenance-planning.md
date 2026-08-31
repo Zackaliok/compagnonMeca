@@ -45,6 +45,8 @@ Les suppressions passent avant les créations : une exécution interrompue laiss
 
 Le même appel est rejoué après chaque écriture qui change ses entrées (`useCreateMaintenanceRecord`, `useUpdateVehicle`…), pour que l'écran soit juste immédiatement et pas au redémarrage suivant.
 
+`runNotificationSync()` enchaîne juste derrière, et jamais avant : le planificateur vient de faire glisser d'une semaine les jalons échus, et programmer une notification depuis les anciennes dates sonnerait pour un entretien qui vient de bouger. Voir [notifications.md](notifications.md).
+
 ## Comment une date est calculée
 
 `suggestMaintenance()` projette une occurrence de **chaque** règle applicable au type de véhicule, puis `planMilestones()` écarte les règles coupées pour ce véhicule (`disabledRuleKeys`, choisies à l'ajout) et ne garde que celles qui tombent dans l'horizon — ou qui sont déjà en retard. Une règle coupée est traitée exactement comme une règle que le catalogue n'aurait jamais eue : rien n'est projeté, et ce qu'elle avait déjà produit est supprimé.
@@ -84,4 +86,5 @@ Le seuil brut est 80 (à jour) / 50 (à surveiller), **mais le statut ne peut pa
 | Passé + à venir sur une frise       | `maintenance/calendar.ts`                                                                                                       |
 | Score et statut                     | `maintenance/health.ts`                                                                                                         |
 | Le contenu de la popup              | `maintenance/briefing.ts`                                                                                                       |
+| Ce qui en sort en notification      | `notifications/sources/maintenance-source.ts` ([notifications.md](notifications.md))                                            |
 | Le stockage                         | `apps/web/src/data/dexie-maintenance-reminder-repository.ts`, `apps/mobile/src/data/drizzle-maintenance-reminder-repository.ts` |

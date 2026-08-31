@@ -16,10 +16,17 @@ import { MaintenanceBriefingGate } from '../src/components/MaintenanceBriefingGa
 import { ToastProvider } from '../src/components/ui/Toast';
 import { RepositoryProvider } from '../src/data/repository-context';
 import { bootstrapDatabase } from '../src/db/client';
+import { configureForegroundNotifications } from '../src/notifications/foreground-handler';
+import { NotificationProvider } from '../src/notifications/notification-context';
+import { useNotificationRouting } from '../src/notifications/useNotificationRouting';
 import { loadThemePreference, ThemeProvider } from '../src/theme/theme-context';
 import { useThemeColors } from '../src/theme/useThemeColors';
 
 import '../global.css';
+
+// Once, at module scope, as expo-notifications requires: a notification
+// firing while the app is open has to be shown, not swallowed.
+configureForegroundNotifications();
 
 export default function RootLayout() {
   const [queryClient] = useState(() => new QueryClient());
@@ -50,40 +57,53 @@ export default function RootLayout() {
       <ThemeProvider initialPreference={startup.themePreference}>
         <QueryClientProvider client={queryClient}>
           <RepositoryProvider>
-            <ToastProvider>
-              {/* "auto" reads the app's color scheme, which the theme
+            <NotificationProvider>
+              <ToastProvider>
+                {/* "auto" reads the app's color scheme, which the theme
                   preference drives through NativeWind. */}
-              <StatusBar style="auto" />
-              {/* Every screen draws its own header — the maquette's are
+                <StatusBar style="auto" />
+                {/* Every screen draws its own header — the maquette's are
                   part of the content (a rounded surface bleeding under
                   the status bar on a vehicle sheet, a plain title
                   elsewhere), which a stack header cannot express. */}
-              <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-                <Stack
-                  screenOptions={{
-                    headerShown: false,
-                    contentStyle: { backgroundColor: colors.background },
-                  }}
-                >
-                  <Stack.Screen name="vehicles/new" options={{ presentation: 'modal' }} />
-                  <Stack.Screen
-                    name="vehicles/[vehicleId]/maintenance/new"
-                    options={{ presentation: 'modal' }}
-                  />
-                  <Stack.Screen
-                    name="vehicles/[vehicleId]/entretiens/planifier"
-                    options={{ presentation: 'modal' }}
-                  />
-                </Stack>
-              </SafeAreaView>
-              <AppTabBar />
-              {/* Outside the stack: the summary is about the whole fleet,
-                  not about whichever screen the app happened to open on. */}
-              <MaintenanceBriefingGate />
-            </ToastProvider>
+                <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+                  <Stack
+                    screenOptions={{
+                      headerShown: false,
+                      contentStyle: { backgroundColor: colors.background },
+                    }}
+                  >
+                    <Stack.Screen name="vehicles/new" options={{ presentation: 'modal' }} />
+                    <Stack.Screen
+                      name="vehicles/[vehicleId]/maintenance/new"
+                      options={{ presentation: 'modal' }}
+                    />
+                    <Stack.Screen
+                      name="vehicles/[vehicleId]/entretiens/planifier"
+                      options={{ presentation: 'modal' }}
+                    />
+                  </Stack>
+                </SafeAreaView>
+                <AppTabBar />
+                {/* Outside the stack: the summary is about the whole fleet,
+                    not about whichever screen the app happened to open on. */}
+                <MaintenanceBriefingGate />
+                <NotificationRouting />
+              </ToastProvider>
+            </NotificationProvider>
           </RepositoryProvider>
         </QueryClientProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
+}
+
+/**
+ * A component only so the hook has somewhere to live inside the router's
+ * tree — it renders nothing and exists to take the user where a tapped
+ * notification pointed.
+ */
+function NotificationRouting() {
+  useNotificationRouting();
+  return null;
 }

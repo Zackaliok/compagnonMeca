@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="compagnonMeca">
+  <!-- The badge is drawn by the system in a single colour and masked to
+       its alpha, so it is a white silhouette on transparent — a coloured
+       version of it would come out as a flat blob. -->
+  <path d="M15.5 4.5a4.5 4.5 0 0 0-5.9 5.6L4 15.7 6.3 18l5.6-5.6a4.5 4.5 0 0 0 5.6-5.9l-2.6 2.6-2.1-2.1z" fill="#ffffff" />
+</svg>

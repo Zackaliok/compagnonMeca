@@ -6,6 +6,8 @@ Voir [ADR 0003](../adr/0003-local-first-repository-pattern.md) et [ADR 0004](../
 
 Aucun composant ni hook UI n'importe jamais Dexie ou Drizzle directement — seulement les interfaces `VehicleRepository` / `MaintenanceRecordRepository` / `MaintenanceReminderRepository` / `TechnicalInspectionRepository` / `AttachmentStorage` de `packages/domain`. C'est cette indirection qui permettra de brancher un backend plus tard sans toucher à l'UI.
 
+Une exception, et une seule : la file de notifications du web est une table Dexie (`notificationQueue`, version 4 du schéma) lue par `WebNotificationScheduler` via `useDb()`. Ce n'est pas une donnée de la flotte mais un cache de ce que le navigateur doit afficher et quand, reconstruit à chaque lancement — d'où un `NotificationScheduler` plutôt qu'un repository, et une exposition à part du contexte pour que l'UI ne puisse toujours pas atteindre Dexie par mégarde. Voir [notifications.md](notifications.md).
+
 ```mermaid
 flowchart TB
     subgraph UI["Composants UI (apps/web ou apps/mobile)"]
