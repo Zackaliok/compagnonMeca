@@ -7,7 +7,7 @@ import {
 } from '@compagnon-meca/domain';
 import { Link } from 'expo-router';
 import { useMemo } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Chip } from '../src/components/ui/Chip';
 import { Icon } from '../src/components/ui/Icon';
@@ -143,7 +143,15 @@ export default function HomeScreen() {
             {briefing.vehicles.map((entry) => (
               <Link key={entry.vehicle.id} href={`/vehicles/${entry.vehicle.id}`} asChild>
                 <Pressable className="flex-row items-center gap-3.5 rounded-2xl border border-line bg-surface px-4 py-3.5">
-                  <VehicleSilhouette type={entry.vehicle.type} width={92} />
+                  {/* The photo when the fiche has one, the silhouette until
+                      then — both in the same box so the rows stay aligned. */}
+                  <View className="h-[52px] w-[92px] items-center justify-center overflow-hidden rounded-lg">
+                    {entry.vehicle.photoUri ? (
+                      <Image source={{ uri: entry.vehicle.photoUri }} className="h-full w-full" />
+                    ) : (
+                      <VehicleSilhouette type={entry.vehicle.type} width={92} />
+                    )}
+                  </View>
                   <View className="flex-1 gap-1">
                     <Text className="font-display text-[15px] font-bold text-foreground">
                       {entry.name}

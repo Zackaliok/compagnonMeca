@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { AppNav, type NavBadges } from '@/components/AppNav';
 import { Icon } from '@/components/ui/Icon';
 import { SectionLabel } from '@/components/ui/Surface';
-import { VehicleGlyph } from '@/components/ui/VehicleSilhouette';
+import { VehicleAvatar } from '@/components/ui/VehicleAvatar';
 import { useFleetBriefing } from '@/hooks/useFleetBriefing';
 import { useVehicles } from '@/hooks/useVehicles';
 import { healthStyles } from '@/lib/maintenance-presentation';
@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       active ? 'bg-surface-muted' : 'hover:bg-surface-muted'
                     }`}
                   >
-                    <VehicleGlyph type={vehicle.type} />
+                    <VehicleAvatar vehicle={vehicle} />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
                       <span className="truncate font-sans text-[12.5px] font-semibold text-foreground">
                         {vehicleDisplayName(vehicle)}
