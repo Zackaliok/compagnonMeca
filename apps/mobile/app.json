@@ -30,6 +30,13 @@
         {
           "photosPermission": "Autoriser compagnonMeca à accéder à vos photos pour illustrer vos véhicules et entretiens."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#e0631a",
+          "defaultChannel": "maintenance"
+        }
       ]
     ]
   }

@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ExportVehicleCsvButton } from '../src/components/ExportVehicleCsvButton';
+import { NotificationSettings } from '../src/components/NotificationSettings';
 import { ThemeSwitcher } from '../src/components/ThemeSwitcher';
 import { SectionLabel, StatTile } from '../src/components/ui/Surface';
 import { useExportBackupJson, useImportBackupJson } from '../src/hooks/useBackup';
@@ -99,6 +100,8 @@ export default function ProfileScreen() {
         </Text>
         <ThemeSwitcher />
       </View>
+
+      <NotificationSettings />
 
       <View className="gap-3">
         <SectionLabel>Sauvegarder</SectionLabel>

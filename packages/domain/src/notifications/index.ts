@@ -3,6 +3,7 @@ export * from './delivery';
 export * from './notification';
 export * from './plan';
 export * from './preferences';
+export * from './run';
 export * from './scheduler';
 export * from './source';
 export * from './sources';

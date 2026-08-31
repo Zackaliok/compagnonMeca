@@ -6,6 +6,7 @@ import { runNotificationSchedulerContractTests } from '../testing/notification-s
 
 import { NOTIFICATION_CHANNELS } from './channels';
 import { DEFAULT_NOTIFICATION_PREFERENCES } from './preferences';
+import { runNotificationSync, type NotificationDataSources } from './run';
 import { syncNotifications } from './scheduler';
 import { buildNotificationContext } from './source';
 
@@ -139,5 +140,68 @@ describe('syncNotifications', () => {
 
     expect(result).toMatchObject({ scheduled: 1, cancelled: 1, unchanged: 1 });
     expect(scheduler.pending()).toHaveLength(2);
+  });
+});
+
+describe('runNotificationSync', () => {
+  const repositories = {
+    vehicleRepository: {
+      list: () => Promise.resolve([makeVehicle()]),
+    },
+    maintenanceRecordRepository: { listAll: () => Promise.resolve([]) },
+    maintenanceReminderRepository: {
+      listAll: () => Promise.resolve([makeReminder({ id: 'r1', dueDate: '2026-06-20' })]),
+    },
+  } as unknown as NotificationDataSources;
+
+  it('reads the fleet and schedules from it', async () => {
+    const scheduler = new InMemoryNotificationScheduler();
+
+    const result = await runNotificationSync({
+      scheduler,
+      repositories,
+      preferences: on,
+      now,
+    });
+
+    expect(result.status).toBe('synced');
+    expect(scheduler.pending().map((notification) => notification.key)).toEqual(['maintenance:r1']);
+  });
+
+  it('does not read anything when notifications are off', async () => {
+    let reads = 0;
+    const counting = {
+      vehicleRepository: {
+        list: () => {
+          reads += 1;
+          return Promise.resolve([]);
+        },
+      },
+      maintenanceRecordRepository: { listAll: () => Promise.resolve([]) },
+      maintenanceReminderRepository: { listAll: () => Promise.resolve([]) },
+    } as unknown as NotificationDataSources;
+
+    const result = await runNotificationSync({
+      scheduler: new InMemoryNotificationScheduler(),
+      repositories: counting,
+      preferences: DEFAULT_NOTIFICATION_PREFERENCES,
+      now,
+    });
+
+    expect(result.status).toBe('disabled');
+    expect(reads).toBe(0);
+  });
+
+  it('works without a contrôle technique repository at all', async () => {
+    const scheduler = new InMemoryNotificationScheduler();
+
+    const result = await runNotificationSync({
+      scheduler,
+      repositories,
+      preferences: on,
+      now,
+    });
+
+    expect(result.status).toBe('synced');
   });
 });
