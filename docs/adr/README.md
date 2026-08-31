@@ -16,3 +16,5 @@ Décisions d'architecture prises sur ce projet, dans l'ordre chronologique. Form
 - [0012 — Informations avancées : listes fermées, champs plats, saisie facultative](0012-informations-avancees-optionnelles.md)
 - [0013 — Relever le compteur : une édition de la fiche, pas un historique de relevés](0013-releve-compteur-edition-de-la-fiche.md)
 - [0014 — Distribuer le mobile par EAS Build et Firebase App Distribution](0014-distribution-mobile-eas-firebase.md)
+- [0013 — Le contrôle technique est une entité à part, réservée aux voitures et aux motos](0013-controle-technique-entite-dediee.md)
+- [0013 — Relever le compteur : une édition de la fiche, pas un historique de relevés](0013-releve-compteur-edition-de-la-fiche.md)

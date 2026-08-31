@@ -1,7 +1,10 @@
+import type { Attachment } from '../entities/attachment';
 import type { MaintenanceRecord } from '../entities/maintenance-record';
+import type { TechnicalInspection } from '../entities/technical-inspection';
 import type { AttachmentData, AttachmentStorage } from '../repositories/attachment-storage';
 import type { MaintenanceRecordRepository } from '../repositories/maintenance-record-repository';
 import type { MaintenanceReminderRepository } from '../repositories/maintenance-reminder-repository';
+import type { TechnicalInspectionRepository } from '../repositories/technical-inspection-repository';
 import type { VehicleRepository } from '../repositories/vehicle-repository';
 
 import { BACKUP_FORMAT, BACKUP_VERSION, type Backup } from './backup-schema';
@@ -10,6 +13,7 @@ export interface BackupSources {
   vehicleRepository: VehicleRepository;
   maintenanceRecordRepository: MaintenanceRecordRepository;
   maintenanceReminderRepository: MaintenanceReminderRepository;
+  technicalInspectionRepository: TechnicalInspectionRepository;
   attachmentStorage: AttachmentStorage;
 }
 
@@ -17,25 +21,31 @@ export interface BackupSources {
  * Builds a self-contained snapshot of everything the user owns, photo
  * bytes included, so restoring on a fresh device loses nothing.
  *
- * Invoices are the exception — see `withoutInvoices` below.
+ * PDFs are the exception — see `withoutPdfs` below.
  */
 export async function createBackup({
   vehicleRepository,
   maintenanceRecordRepository,
   maintenanceReminderRepository,
+  technicalInspectionRepository,
   attachmentStorage,
 }: BackupSources): Promise<Backup> {
   const vehicles = await vehicleRepository.list();
   const recordsPerVehicle = await Promise.all(
     vehicles.map((vehicle) => maintenanceRecordRepository.listByVehicle(vehicle.id)),
   );
-  const maintenanceRecords = recordsPerVehicle.flat().map(withoutInvoices);
+  const maintenanceRecords = recordsPerVehicle.flat().map(withoutPdfs<MaintenanceRecord>);
   const maintenanceReminders = await maintenanceReminderRepository.listAll();
+  const inspectionsPerVehicle = await Promise.all(
+    vehicles.map((vehicle) => technicalInspectionRepository.listByVehicle(vehicle.id)),
+  );
+  const technicalInspections = inspectionsPerVehicle.flat().map(withoutPdfs<TechnicalInspection>);
 
   const referencedUris = new Set(
     [
       ...vehicles.map((vehicle) => vehicle.photoUri),
       ...maintenanceRecords.flatMap((record) => record.attachments.map((a) => a.uri)),
+      ...technicalInspections.flatMap((inspection) => inspection.attachments.map((a) => a.uri)),
     ].filter((uri): uri is string => Boolean(uri)),
   );
 
@@ -54,24 +64,26 @@ export async function createBackup({
     vehicles,
     maintenanceRecords,
     maintenanceReminders,
+    technicalInspections,
     photos,
   };
 }
 
 /**
- * Invoices stay out of the backup for now: they're arbitrary PDFs, and
- * base64-inlining them the way photos are done would grow a file the user
- * is told to keep somewhere safe by an unbounded amount.
+ * Factures et procès-verbaux stay out of the backup for now: they're
+ * arbitrary PDFs, and base64-inlining them the way photos are done would
+ * grow a file the user is told to keep somewhere safe by an unbounded
+ * amount.
  *
  * The reference is dropped along with the bytes, on purpose. Keeping the
- * attachment entry without its content would restore records pointing at
- * files that don't exist — an invoice link that opens nothing is worse
- * than an honest absence.
+ * attachment entry without its content would restore entities pointing at
+ * files that don't exist — a link that opens nothing is worse than an
+ * honest absence.
  */
-function withoutInvoices(record: MaintenanceRecord): MaintenanceRecord {
+function withoutPdfs<T extends { attachments: Attachment[] }>(entity: T): T {
   return {
-    ...record,
-    attachments: record.attachments.filter((attachment) => attachment.kind !== 'invoice'),
+    ...entity,
+    attachments: entity.attachments.filter((attachment) => attachment.kind === 'photo'),
   };
 }
 

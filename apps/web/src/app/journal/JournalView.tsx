@@ -17,7 +17,7 @@ import { useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
 
 import { ExportVehicleCsvButton } from '@/components/ExportVehicleCsvButton';
-import { InvoiceLink } from '@/components/InvoiceLink';
+import { InvoiceLink } from '@/components/PdfLink';
 import { Icon } from '@/components/ui/Icon';
 import { Card, FilterPill, SectionLabel, StatCard } from '@/components/ui/Surface';
 import { useAllMaintenanceRecords } from '@/hooks/useMaintenanceRecords';

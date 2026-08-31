@@ -69,6 +69,14 @@ const paths: Record<string, ReactNode> = {
       <path d="M9 9h6M9 13h6" />
     </>
   ),
+  /** Le contrôle technique : la planchette du contrôleur, et son verdict. */
+  inspection: (
+    <>
+      <path d="M8 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5H16" />
+      <rect x="8" y="3" width="8" height="3.5" rx="1" />
+      <path d="m9 14 2.2 2.2L15.5 12" />
+    </>
+  ),
   wrench: (
     <path d="M15.5 4.5a4.5 4.5 0 0 0-5.9 5.6L4 15.7 6.3 18l5.6-5.6a4.5 4.5 0 0 0 5.6-5.9l-2.6 2.6-2.1-2.1z" />
   ),

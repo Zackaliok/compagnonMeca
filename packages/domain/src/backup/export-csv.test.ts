@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { MaintenanceRecord } from '../entities/maintenance-record';
+import type { TechnicalInspection } from '../entities/technical-inspection';
 import type { Vehicle } from '../entities/vehicle';
 
 import { exportVehicleMaintenanceCsv } from './export-csv';
@@ -44,25 +45,63 @@ function record(overrides: Partial<MaintenanceRecord> = {}): MaintenanceRecord {
   };
 }
 
-function exportCsv(input: { vehicle?: Vehicle; maintenanceRecords?: MaintenanceRecord[] }): {
+function inspection(overrides: Partial<TechnicalInspection> = {}): TechnicalInspection {
+  return {
+    id: 'inspection-1',
+    vehicleId: 'vehicle-1',
+    date: '2026-03-12',
+    kind: 'periodic',
+    result: 'pass',
+    mileage: 30500,
+    defects: [],
+    attachments: [],
+    createdAt: '2026-03-12T10:00:00.000Z',
+    updatedAt: '2026-03-12T10:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/**
+ * The file is a sequence of blocks separated by a blank line: identity,
+ * history, then — for a vehicle that passes one — contrôles techniques and
+ * their défaillances. Each block after the first opens with its own title
+ * row, then a header row.
+ */
+function exportCsv(input: {
+  vehicle?: Vehicle;
+  maintenanceRecords?: MaintenanceRecord[];
+  technicalInspections?: TechnicalInspection[];
+}): {
   identity: string[];
   header: string;
   history: string[];
+  inspections: string[];
+  inspectionHeader: string;
+  defects: string[];
+  blocks: string[][];
 } {
   const csv = exportVehicleMaintenanceCsv({
     vehicle: input.vehicle ?? vehicle(),
     maintenanceRecords: input.maintenanceRecords ?? [],
+    technicalInspections: input.technicalInspections ?? [],
     vehicleTypeLabels,
     exportedAt,
   });
 
-  const rows = csv.replace(BOM, '').split('\r\n');
-  const blankLine = rows.indexOf('');
+  const blocks = csv
+    .replace(BOM, '')
+    .split('\r\n\r\n')
+    .map((block) => block.split('\r\n'));
+  const [identity = [], history = [], inspections = [], defects = []] = blocks;
 
   return {
-    identity: rows.slice(0, blankLine),
-    header: rows[blankLine + 1] ?? '',
-    history: rows.slice(blankLine + 2),
+    identity,
+    header: history[0] ?? '',
+    history: history.slice(1),
+    inspectionHeader: inspections[1] ?? '',
+    inspections: inspections.slice(2),
+    defects: defects.slice(2),
+    blocks,
   };
 }
 
@@ -71,6 +110,7 @@ describe('exportVehicleMaintenanceCsv', () => {
     const csv = exportVehicleMaintenanceCsv({
       vehicle: vehicle(),
       maintenanceRecords: [],
+      technicalInspections: [],
       vehicleTypeLabels,
     });
 
@@ -94,6 +134,9 @@ describe('exportVehicleMaintenanceCsv', () => {
       'Premier entretien;',
       'Dernier entretien;',
       'Coût total (€);0',
+      'Dernier contrôle technique;',
+      'Résultat du dernier contrôle;',
+      "Contrôle technique valable jusqu'au;",
       'Notes sur le véhicule;',
       'Export du;2026-07-31',
     ]);
@@ -198,5 +241,98 @@ describe('exportVehicleMaintenanceCsv', () => {
 
     expect(identity.join('\r\n')).not.toContain('undefined');
     expect(history[0]).toBe('2026-05-10;31000;Vidange;;');
+  });
+
+  it('lists the contrôles techniques, most recent first, in their own table', () => {
+    const { inspectionHeader, inspections } = exportCsv({
+      technicalInspections: [
+        inspection({ id: 'a', date: '2023-03-08', validUntil: '2026-03-08' }),
+        inspection({
+          id: 'b',
+          date: '2026-03-12',
+          validUntil: '2029-03-12',
+          centerName: 'Autosur Vitrolles',
+          reportNumber: 'PV-2026-0412',
+          cost: 78,
+        }),
+      ],
+    });
+
+    expect(inspectionHeader).toBe(
+      "Date;Nature;Résultat;Kilométrage (km);Valable jusqu'au;Contre-visite avant le;Centre;N° de PV;Coût (€);Observations",
+    );
+    expect(inspections).toEqual([
+      '2026-03-12;Visite périodique;Favorable;30500;2029-03-12;;Autosur Vitrolles;PV-2026-0412;78;',
+      '2023-03-08;Visite périodique;Favorable;30500;2026-03-08;;;;;',
+    ]);
+  });
+
+  it('spells out every défaillance relevée, which is the point of keeping the PV', () => {
+    const { defects } = exportCsv({
+      technicalInspections: [
+        inspection({
+          result: 'major-failure',
+          validUntil: undefined,
+          counterVisitBefore: '2026-05-12',
+          defects: [
+            {
+              id: 'd1',
+              category: 'braking',
+              severity: 'major',
+              label: 'Frein arrière : efficacité insuffisante',
+              code: '1.2.1.a.1',
+              notes: 'Plaquettes à changer',
+              repaired: true,
+            },
+            {
+              id: 'd2',
+              category: 'lighting',
+              severity: 'minor',
+              label: 'Feu de position arrière défaillant',
+              repaired: false,
+            },
+          ],
+        }),
+      ],
+    });
+
+    expect(defects).toEqual([
+      '2026-03-12;Freinage;Majeure;1.2.1.a.1;Frein arrière : efficacité insuffisante;Oui;Plaquettes à changer',
+      '2026-03-12;Éclairage et signalisation;Mineure;;Feu de position arrière défaillant;Non;',
+    ]);
+  });
+
+  it('sums up the latest contrôle at the top, where a buyer looks first', () => {
+    const { identity } = exportCsv({
+      technicalInspections: [
+        inspection({ id: 'periodic', validUntil: '2029-03-12' }),
+        // A visite volontaire changes nothing to the vehicle's standing.
+        inspection({ id: 'before-sale', date: '2026-06-01', kind: 'voluntary' }),
+      ],
+    });
+
+    expect(identity).toContain('Dernier contrôle technique;2026-03-12');
+    expect(identity).toContain('Résultat du dernier contrôle;Favorable');
+    expect(identity).toContain("Contrôle technique valable jusqu'au;2029-03-12");
+  });
+
+  it('leaves the contrôle technique out entirely for a vehicle that passes none', () => {
+    const { identity, blocks } = exportCsv({ vehicle: vehicle({ type: 'bicycle' }) });
+
+    expect(identity.join('\r\n')).not.toContain('contrôle technique');
+    // Identity and history only — no empty tables to explain.
+    expect(blocks).toHaveLength(2);
+  });
+
+  it('leaves out inspections belonging to another vehicle', () => {
+    const { inspections } = exportCsv({
+      technicalInspections: [
+        inspection({ id: 'mine' }),
+        inspection({ id: 'not-mine', vehicleId: 'vehicle-2', centerName: 'Ailleurs' }),
+      ],
+    });
+
+    expect(inspections).toHaveLength(1);
+    expect(inspections[0]).not.toContain('Ailleurs');
   });
 });

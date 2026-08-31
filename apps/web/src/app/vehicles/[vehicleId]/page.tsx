@@ -6,28 +6,35 @@ import {
   formatCost,
   formatIsoDate,
   formatMileage,
+  inspectionStatusSeverity,
+  supportsTechnicalInspection,
   vehicleDisplayName,
+  type HealthStatus,
+  type InspectionStatus,
   type SpecSheetRow,
   type Vehicle,
 } from '@compagnon-meca/domain';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { ExportVehicleCsvButton } from '@/components/ExportVehicleCsvButton';
 import { MaintenanceList } from '@/components/MaintenanceList';
+import { OdometerDialog } from '@/components/OdometerDialog';
 import { Page } from '@/components/Page';
 import { Icon } from '@/components/ui/Icon';
 import { ScoreDial } from '@/components/ui/ScoreDial';
-import { Card } from '@/components/ui/Surface';
+import { Card, StatusDot } from '@/components/ui/Surface';
 import { VehicleSilhouette } from '@/components/ui/VehicleSilhouette';
 import { UpcomingEntryRow } from '@/components/UpcomingEntryRow';
 import { describeVehicle } from '@/components/VehicleCard';
 import { useAttachmentUrl } from '@/hooks/useAttachmentUrl';
 import { useVehicleHealth } from '@/hooks/useFleetBriefing';
 import { useDeleteMaintenanceRecord, useMaintenanceRecords } from '@/hooks/useMaintenanceRecords';
+import { useInspectionStanding } from '@/hooks/useTechnicalInspections';
 import { useToday } from '@/hooks/useToday';
 import { useDeleteVehicle, useVehicle } from '@/hooks/useVehicles';
+import { describeInspectionDeadline, inspectionStatusStyles } from '@/lib/inspection-presentation';
 import {
   describeEntryRemaining,
   describeEntryTarget,
@@ -40,10 +47,12 @@ export default function VehicleDetailPage() {
   const { vehicleId } = useParams<{ vehicleId: string }>();
   const router = useRouter();
   const today = useToday();
+  const [odometerOpen, setOdometerOpen] = useState(false);
 
   const { data: vehicle, isLoading } = useVehicle(vehicleId);
   const { data: records } = useMaintenanceRecords(vehicleId);
   const health = useVehicleHealth(vehicleId);
+  const inspectionStanding = useInspectionStanding(vehicleId);
   const deleteVehicle = useDeleteVehicle();
   const deleteRecord = useDeleteMaintenanceRecord(vehicleId);
   const photoUrl = useAttachmentUrl(vehicle?.photoUri);
@@ -150,7 +159,12 @@ export default function VehicleDetailPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <SpecTile label="Compteur" value={formatMileage(vehicle.currentMileage)} />
+                <SpecTile
+                  label="Compteur"
+                  value={formatMileage(vehicle.currentMileage)}
+                  onClick={() => setOdometerOpen(true)}
+                  actionLabel="Relever le compteur"
+                />
                 <SpecTile
                   label="Moteur"
                   value={
@@ -292,6 +306,55 @@ export default function VehicleDetailPage() {
               </Fact>
             </Card>
 
+            {supportsTechnicalInspection(vehicle.type) && (
+              <Card className="flex flex-col gap-3.5 p-6">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="font-display text-[15px] font-bold leading-none">
+                    Contrôle technique
+                  </h2>
+                  <Link
+                    href={`/vehicles/${vehicle.id}/controle-technique`}
+                    className={buttonStyles.link}
+                  >
+                    Tout voir
+                  </Link>
+                </div>
+
+                <div className="flex items-center gap-2.5">
+                  <StatusDot status={inspectionTone(inspectionStanding?.status)} />
+                  <span
+                    className={`font-display text-sm font-bold leading-none ${
+                      inspectionStatusStyles[inspectionStanding?.status ?? 'none'].text
+                    }`}
+                  >
+                    {inspectionStatusStyles[inspectionStanding?.status ?? 'none'].label}
+                  </span>
+                </div>
+
+                {inspectionStanding && (
+                  <p className="font-mono text-[11px] leading-relaxed text-foreground-subtle">
+                    {describeInspectionDeadline(inspectionStanding)}
+                  </p>
+                )}
+
+                {inspectionStanding && inspectionStanding.outstandingDefects > 0 && (
+                  <p className="font-sans text-[13px] leading-relaxed text-foreground-muted">
+                    {inspectionStanding.outstandingDefects === 1
+                      ? '1 défaillance à réparer'
+                      : `${inspectionStanding.outstandingDefects} défaillances à réparer`}{' '}
+                    avant la contre-visite.
+                  </p>
+                )}
+
+                <Link
+                  href={`/vehicles/${vehicle.id}/controle-technique/new`}
+                  className={`${buttonStyles.secondary} mt-1 h-11 w-full`}
+                >
+                  Enregistrer un contrôle
+                </Link>
+              </Card>
+            )}
+
             <Card className="flex flex-col gap-3.5 p-6">
               <div className="flex items-baseline justify-between gap-3">
                 <h2 className="font-display text-[15px] font-bold leading-none">
@@ -331,6 +394,14 @@ export default function VehicleDetailPage() {
           </div>
         </div>
       </div>
+
+      {odometerOpen && (
+        <OdometerDialog
+          vehicle={vehicle}
+          records={records ?? []}
+          onClose={() => setOdometerOpen(false)}
+        />
+      )}
     </Page>
   );
 }
@@ -376,16 +447,48 @@ function SpecSheetColumn({
   );
 }
 
-function SpecTile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-2 rounded-lg bg-surface-muted px-4 py-3.5">
-      <span className="font-mono text-[9px] uppercase leading-none tracking-[0.1em] text-foreground-subtle">
+/**
+ * One of the four figures under the portrait. The compteur one is a
+ * button: it is the single field of the fiche that changes on its own
+ * between two entretiens, so it gets edited where it is read.
+ */
+function SpecTile({
+  label,
+  value,
+  onClick,
+  actionLabel,
+}: {
+  label: string;
+  value: string;
+  onClick?: () => void;
+  actionLabel?: string;
+}) {
+  const inside = (
+    <>
+      <span className="flex items-center justify-between gap-2 font-mono text-[9px] uppercase leading-none tracking-[0.1em] text-foreground-subtle">
         {label}
+        {onClick && <Icon name="edit" size={11} />}
       </span>
       <span className="truncate font-display text-[15px] font-bold leading-none text-foreground">
         {value}
       </span>
-    </div>
+    </>
+  );
+
+  const shape = 'flex flex-col gap-2 rounded-lg bg-surface-muted px-4 py-3.5';
+
+  return onClick ? (
+    <button
+      type="button"
+      onClick={onClick}
+      title={actionLabel}
+      aria-label={actionLabel}
+      className={`${shape} text-left transition-colors hover:bg-accent-soft`}
+    >
+      {inside}
+    </button>
+  ) : (
+    <div className={shape}>{inside}</div>
   );
 }
 
@@ -417,4 +520,9 @@ function Fact({
 /** An expired insurance is the one fact on this list worth turning red. */
 function insuranceTone(vehicle: Vehicle, today: string): 'danger' | undefined {
   return vehicle.insuranceUntil && vehicle.insuranceUntil < today ? 'danger' : undefined;
+}
+
+/** The inspection standing, in the colours the rest of the fiche already uses. */
+function inspectionTone(status: InspectionStatus | undefined): HealthStatus | 'neutral' {
+  return status ? inspectionStatusSeverity(status) : 'neutral';
 }

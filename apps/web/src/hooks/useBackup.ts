@@ -21,17 +21,24 @@ export function useExportBackupJson() {
 
 /** One CSV per vehicle — see `exportVehicleMaintenanceCsv` for why. */
 export function useExportVehicleCsv() {
-  const { vehicleRepository, maintenanceRecordRepository } = useRepositories();
+  const { vehicleRepository, maintenanceRecordRepository, technicalInspectionRepository } =
+    useRepositories();
   return useMutation({
     mutationFn: async (vehicleId: string) => {
       const vehicle = await vehicleRepository.getById(vehicleId);
       if (!vehicle) throw new Error('Véhicule introuvable.');
 
       const maintenanceRecords = await maintenanceRecordRepository.listByVehicle(vehicleId);
+      const technicalInspections = await technicalInspectionRepository.listByVehicle(vehicleId);
 
       return {
         fileName: vehicleExportFileName(vehicle),
-        contents: exportVehicleMaintenanceCsv({ vehicle, maintenanceRecords, vehicleTypeLabels }),
+        contents: exportVehicleMaintenanceCsv({
+          vehicle,
+          maintenanceRecords,
+          technicalInspections,
+          vehicleTypeLabels,
+        }),
       };
     },
   });
