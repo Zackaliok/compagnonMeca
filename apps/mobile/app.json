@@ -1,16 +1,18 @@
 {
   "expo": {
-    "name": "mobile",
-    "slug": "mobile",
+    "name": "Compagnon Méca",
+    "slug": "compagnon-meca",
     "version": "1.0.0",
     "scheme": "compagnonmeca",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.zackaliok.compagnonmeca"
     },
     "android": {
+      "package": "com.zackaliok.compagnonmeca",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -25,6 +27,15 @@
     "plugins": [
       "expo-sqlite",
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#fbf7f2",
+          "dark": {
+            "backgroundColor": "#131111"
+          }
+        }
+      ],
       [
         "expo-image-picker",
         {

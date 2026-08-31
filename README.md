@@ -7,7 +7,7 @@ Application de gestion de flotte de véhicules (voiture, moto, vélo...) et de l
 ```
 apps/
   web/                  Application web (Next.js, App Router)
-  mobile/                Application mobile (Expo, stores iOS/Android)
+  mobile/                Application mobile (Expo, Android — voir docs/deployment.md)
 packages/
   domain/                 Entités, schémas de validation, interfaces repository, logique métier pure
   design-tokens/           Couleurs (clair/sombre), espacements et typo partagés entre web et mobile
@@ -27,6 +27,7 @@ Les deux applications sont indépendantes (pas de code UI partagé) mais consomm
 - [docs/architecture/domain-model.md](docs/architecture/domain-model.md) — modèle de données (entités, relations)
 - [docs/architecture/maintenance-planning.md](docs/architecture/maintenance-planning.md) — rappels automatiques, jalons glissants et score santé, avec diagrammes
 - [docs/architecture/backup-and-export.md](docs/architecture/backup-and-export.md) — sauvegarde JSON, restauration et carnet d'entretien CSV par véhicule
+- [docs/deployment.md](docs/deployment.md) — fabriquer et distribuer l'APK mobile (EAS Build + Firebase App Distribution)
 - READMEs par package : [packages/domain](packages/domain/README.md), [packages/design-tokens](packages/design-tokens/README.md), [apps/web](apps/web/README.md), [apps/mobile](apps/mobile/README.md)
 
 ## Prérequis
@@ -57,6 +58,14 @@ pnpm check            # les trois d'un coup
 ```
 
 Un hook pre-commit (Husky + lint-staged) relance automatiquement ESLint/Prettier sur les fichiers modifiés avant chaque commit.
+
+## Release mobile
+
+L'application mobile se distribue en APK via EAS Build et Firebase App Distribution — pas encore par les stores. La procédure complète (outils, keystore, Crashlytics, checklist de release) est dans [docs/deployment.md](docs/deployment.md), et les choix derrière dans [ADR 0014](docs/adr/0014-distribution-mobile-eas-firebase.md).
+
+```bash
+pnpm --filter mobile build:android
+```
 
 ## Statut
 
