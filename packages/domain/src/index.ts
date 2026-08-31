@@ -34,4 +34,6 @@ export * from './maintenance';
 
 export * from './mileage';
 
+export * from './notifications';
+
 export * from './backup';
