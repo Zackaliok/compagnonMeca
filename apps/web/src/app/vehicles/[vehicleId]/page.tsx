@@ -6,7 +6,11 @@ import {
   formatCost,
   formatIsoDate,
   formatMileage,
+  formatTripDistance,
   inspectionStatusSeverity,
+  linksForVehicle,
+  plural,
+  totalsByVehicle,
   supportsTechnicalInspection,
   vehicleDisplayName,
   type HealthStatus,
@@ -33,6 +37,7 @@ import { useVehicleHealth } from '@/hooks/useFleetBriefing';
 import { useDeleteMaintenanceRecord, useMaintenanceRecords } from '@/hooks/useMaintenanceRecords';
 import { useInspectionStanding } from '@/hooks/useTechnicalInspections';
 import { useToday } from '@/hooks/useToday';
+import { useBluetoothDeviceLinks, useTrips } from '@/hooks/useTrips';
 import { useDeleteVehicle, useVehicle } from '@/hooks/useVehicles';
 import { describeInspectionDeadline, inspectionStatusStyles } from '@/lib/inspection-presentation';
 import {
@@ -53,6 +58,10 @@ export default function VehicleDetailPage() {
   const { data: records } = useMaintenanceRecords(vehicleId);
   const health = useVehicleHealth(vehicleId);
   const inspectionStanding = useInspectionStanding(vehicleId);
+  const { data: trips } = useTrips();
+  const { data: deviceLinks } = useBluetoothDeviceLinks();
+  const tripTotals = totalsByVehicle(trips ?? []).get(vehicleId);
+  const vehicleLinks = linksForVehicle(deviceLinks ?? [], vehicleId);
   const deleteVehicle = useDeleteVehicle();
   const deleteRecord = useDeleteMaintenanceRecord(vehicleId);
   const photoUrl = useAttachmentUrl(vehicle?.photoUri);
@@ -304,6 +313,33 @@ export default function VehicleDetailPage() {
               <Fact label="Type" last>
                 {vehicleTypeLabels[vehicle.type]}
               </Fact>
+            </Card>
+
+            <Card className="flex flex-col gap-3.5 p-6">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="font-display text-[15px] font-bold leading-none">Trajets mesurés</h2>
+                <Link href="/trajets" className={buttonStyles.link}>
+                  Tout voir
+                </Link>
+              </div>
+
+              <p className="font-display text-sm font-bold leading-none text-foreground">
+                {tripTotals
+                  ? `${formatTripDistance(tripTotals.km)} sur ${tripTotals.count} trajet${plural(
+                      tripTotals.count,
+                    )}`
+                  : 'Aucun trajet mesuré'}
+              </p>
+
+              <p className="font-mono text-[11px] leading-relaxed text-foreground-subtle">
+                {vehicleLinks.length === 0
+                  ? "Aucun appareil Bluetooth n'est lié à ce véhicule."
+                  : vehicleLinks.map((link) => link.name ?? link.address).join(' · ')}
+              </p>
+
+              <Link href="/appareils" className={`${buttonStyles.secondary} mt-1 h-11 w-full`}>
+                Lier un appareil
+              </Link>
             </Card>
 
             {supportsTechnicalInspection(vehicle.type) && (

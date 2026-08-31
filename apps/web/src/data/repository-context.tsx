@@ -2,18 +2,22 @@
 
 import type {
   AttachmentStorage,
+  BluetoothDeviceLinkRepository,
   MaintenanceRecordRepository,
   MaintenanceReminderRepository,
   TechnicalInspectionRepository,
+  TripRepository,
   VehicleRepository,
 } from '@compagnon-meca/domain';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
 import { DexieAttachmentStorage } from './dexie-attachment-storage';
+import { DexieBluetoothDeviceLinkRepository } from './dexie-bluetooth-device-link-repository';
 import { createDb } from './dexie-db';
 import { DexieMaintenanceRecordRepository } from './dexie-maintenance-record-repository';
 import { DexieMaintenanceReminderRepository } from './dexie-maintenance-reminder-repository';
 import { DexieTechnicalInspectionRepository } from './dexie-technical-inspection-repository';
+import { DexieTripRepository } from './dexie-trip-repository';
 import { DexieVehicleRepository } from './dexie-vehicle-repository';
 
 export interface Repositories {
@@ -21,6 +25,8 @@ export interface Repositories {
   maintenanceRecordRepository: MaintenanceRecordRepository;
   maintenanceReminderRepository: MaintenanceReminderRepository;
   technicalInspectionRepository: TechnicalInspectionRepository;
+  bluetoothDeviceLinkRepository: BluetoothDeviceLinkRepository;
+  tripRepository: TripRepository;
   attachmentStorage: AttachmentStorage;
 }
 
@@ -42,6 +48,8 @@ export function RepositoryProvider({ children, dbName }: { children: ReactNode; 
       maintenanceRecordRepository: new DexieMaintenanceRecordRepository(db),
       maintenanceReminderRepository: new DexieMaintenanceReminderRepository(db),
       technicalInspectionRepository: new DexieTechnicalInspectionRepository(db),
+      bluetoothDeviceLinkRepository: new DexieBluetoothDeviceLinkRepository(db),
+      tripRepository: new DexieTripRepository(db),
       attachmentStorage: new DexieAttachmentStorage(db),
     };
   }, [dbName]);

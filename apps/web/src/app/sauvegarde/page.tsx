@@ -139,6 +139,14 @@ export default function BackupPage() {
                 {restored.maintenanceReminders} entretien{plural(restored.maintenanceReminders)} à
                 venir.
               </p>
+              {restored.trips > 0 && (
+                <p className="font-sans text-[13px] text-foreground">
+                  {restored.trips} trajet{plural(restored.trips)} mesuré{plural(restored.trips)} et{' '}
+                  {restored.bluetoothDeviceLinks} appareil
+                  {plural(restored.bluetoothDeviceLinks)} lié
+                  {plural(restored.bluetoothDeviceLinks)}.
+                </p>
+              )}
               {restored.photosSkipped > 0 && (
                 <p className="font-sans text-[13px] text-foreground-subtle">
                   {restored.photosSkipped} photo{plural(restored.photosSkipped)} n&apos;

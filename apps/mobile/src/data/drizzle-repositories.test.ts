@@ -1,7 +1,9 @@
 import {
+  runBluetoothDeviceLinkRepositoryContractTests,
   runMaintenanceRecordRepositoryContractTests,
   runMaintenanceReminderRepositoryContractTests,
   runTechnicalInspectionRepositoryContractTests,
+  runTripRepositoryContractTests,
   runVehicleRepositoryContractTests,
 } from '@compagnon-meca/domain/testing';
 import Database from 'better-sqlite3';
@@ -9,9 +11,11 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { describe, expect, it } from 'vitest';
 
+import { DrizzleBluetoothDeviceLinkRepository } from './drizzle-bluetooth-device-link-repository';
 import { DrizzleMaintenanceRecordRepository } from './drizzle-maintenance-record-repository';
 import { DrizzleMaintenanceReminderRepository } from './drizzle-maintenance-reminder-repository';
 import { DrizzleTechnicalInspectionRepository } from './drizzle-technical-inspection-repository';
+import { DrizzleTripRepository } from './drizzle-trip-repository';
 import { DrizzleVehicleRepository } from './drizzle-vehicle-repository';
 import * as schema from './schema';
 import type { SqliteDatabase } from './sqlite-database';
@@ -58,3 +62,16 @@ runTechnicalInspectionRepositoryContractTests(
     expect,
   },
 );
+runBluetoothDeviceLinkRepositoryContractTests(
+  () => new DrizzleBluetoothDeviceLinkRepository(makeDb()),
+  {
+    describe,
+    it,
+    expect,
+  },
+);
+runTripRepositoryContractTests(() => new DrizzleTripRepository(makeDb()), {
+  describe,
+  it,
+  expect,
+});

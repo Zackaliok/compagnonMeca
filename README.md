@@ -27,6 +27,7 @@ Les deux applications sont indépendantes (pas de code UI partagé) mais consomm
 - [docs/architecture/domain-model.md](docs/architecture/domain-model.md) — modèle de données (entités, relations)
 - [docs/architecture/maintenance-planning.md](docs/architecture/maintenance-planning.md) — rappels automatiques, jalons glissants et score santé, avec diagrammes
 - [docs/architecture/backup-and-export.md](docs/architecture/backup-and-export.md) — sauvegarde JSON, restauration et carnet d'entretien CSV par véhicule
+- [docs/architecture/trip-tracking.md](docs/architecture/trip-tracking.md) — comptage automatique des kilomètres : déclenchement Bluetooth, mesure GPS, attribution
 - [docs/deployment.md](docs/deployment.md) — fabriquer et distribuer l'APK mobile (EAS Build + Firebase App Distribution)
 - READMEs par package : [packages/domain](packages/domain/README.md), [packages/design-tokens](packages/design-tokens/README.md), [apps/web](apps/web/README.md), [apps/mobile](apps/mobile/README.md)
 
@@ -88,6 +89,15 @@ Pas de notification hors application (ni push mobile, ni notification navigateur
 - **L'échéance suivie** : la fiche du véhicule dit s'il est en règle, jusqu'à quand, ou combien de défaillances restent à réparer avant la contre-visite. L'application propose une date d'après la périodicité habituelle (2 ans pour une voiture, 3 pour une moto) sans jamais l'imposer — c'est le PV qui fait foi.
 
 Voir [ADR 0013](docs/adr/0013-controle-technique-entite-dediee.md) pour pourquoi c'est une entité à part et pourquoi un vélo n'en a pas.
+
+**v4** : le comptage automatique des kilomètres.
+
+- **Le Bluetooth dit quand vous roulez, le GPS dit combien.** Se connecter à l'autoradio de la voiture ou à l'intercom de la moto ouvre un trajet ; la déconnexion le ferme, et les kilomètres parcourus vont sur le compteur du véhicule — sans rien taper.
+- **Un appareil, un ou plusieurs véhicules.** Un autoradio n'est monté que dans une voiture : le trajet lui revient sans rien demander. Un intercom suit son propriétaire d'une moto à l'autre : l'application demande laquelle, **à la fin du trajet seulement**, jamais au moment de partir.
+- **Rien ne quitte l'appareil.** Les positions entrent dans une addition et sont oubliées : un trajet retient une distance, deux horaires et un appareil, jamais un tracé.
+- **Corrigeable de bout en bout.** Un trajet trop court est écarté, un trajet de passager se refuse d'un appui, et chaque trajet dit exactement à quel chiffre il a porté le compteur.
+
+La détection Bluetooth demande un build de développement (voir [ADR 0015](docs/adr/0015-comptage-automatique-des-kilometres-par-bluetooth.md)) ; en attendant, un trajet se démarre à la main depuis l'écran Appareils, et tout le reste fonctionne à l'identique.
 
 **Fiche véhicule** : au-delà de la marque et du modèle, un véhicule peut être décrit — type de moteur, roues motrices, carburant, cycle 2/4 temps, cylindres, puissance, couple, boîte de vitesses, portes, places, diamètre des jantes. Tout est facultatif et replié par défaut : le formulaire ne pose que les questions qui valent pour le véhicule en cours (une moto n'a pas de portes, une électrique n'a pas de cylindres), et un bouton reprend du registre européen ce qu'il connaît du modèle sans jamais l'imposer. Ce qui est renseigné apparaît sur la fiche technique et part dans le carnet d'entretien CSV. Voir [ADR 0012](docs/adr/0012-informations-avancees-optionnelles.md).
 

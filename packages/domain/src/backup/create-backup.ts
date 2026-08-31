@@ -2,9 +2,11 @@ import type { Attachment } from '../entities/attachment';
 import type { MaintenanceRecord } from '../entities/maintenance-record';
 import type { TechnicalInspection } from '../entities/technical-inspection';
 import type { AttachmentData, AttachmentStorage } from '../repositories/attachment-storage';
+import type { BluetoothDeviceLinkRepository } from '../repositories/bluetooth-device-link-repository';
 import type { MaintenanceRecordRepository } from '../repositories/maintenance-record-repository';
 import type { MaintenanceReminderRepository } from '../repositories/maintenance-reminder-repository';
 import type { TechnicalInspectionRepository } from '../repositories/technical-inspection-repository';
+import type { TripRepository } from '../repositories/trip-repository';
 import type { VehicleRepository } from '../repositories/vehicle-repository';
 
 import { BACKUP_FORMAT, BACKUP_VERSION, type Backup } from './backup-schema';
@@ -14,6 +16,8 @@ export interface BackupSources {
   maintenanceRecordRepository: MaintenanceRecordRepository;
   maintenanceReminderRepository: MaintenanceReminderRepository;
   technicalInspectionRepository: TechnicalInspectionRepository;
+  bluetoothDeviceLinkRepository: BluetoothDeviceLinkRepository;
+  tripRepository: TripRepository;
   attachmentStorage: AttachmentStorage;
 }
 
@@ -28,6 +32,8 @@ export async function createBackup({
   maintenanceRecordRepository,
   maintenanceReminderRepository,
   technicalInspectionRepository,
+  bluetoothDeviceLinkRepository,
+  tripRepository,
   attachmentStorage,
 }: BackupSources): Promise<Backup> {
   const vehicles = await vehicleRepository.list();
@@ -40,6 +46,11 @@ export async function createBackup({
     vehicles.map((vehicle) => technicalInspectionRepository.listByVehicle(vehicle.id)),
   );
   const technicalInspections = inspectionsPerVehicle.flat().map(withoutPdfs<TechnicalInspection>);
+  const bluetoothDeviceLinks = await bluetoothDeviceLinkRepository.list();
+  // Tous les trajets, y compris ceux qui attendent une réponse et ceux
+  // écartés : le trajet écarté est ce qui empêche l'application de
+  // reposer une question déjà tranchée.
+  const trips = await tripRepository.listAll();
 
   const referencedUris = new Set(
     [
@@ -65,6 +76,8 @@ export async function createBackup({
     maintenanceRecords,
     maintenanceReminders,
     technicalInspections,
+    bluetoothDeviceLinks,
+    trips,
     photos,
   };
 }

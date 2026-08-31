@@ -9,6 +9,7 @@ import {
 } from '@compagnon-meca/domain';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
+import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -89,6 +90,26 @@ export default function ProfileScreen() {
           label={`entretien${plural(records?.length ?? 0)}`}
         />
         <StatTile value={formatCost(getTotalCost(records ?? []))} label="dépensés" />
+      </View>
+
+      <View className="gap-3">
+        <SectionLabel>Trajets</SectionLabel>
+        <Text className="text-[13px] leading-[19px] text-foreground-subtle">
+          Les kilomètres se comptent tout seuls pendant que vous roulez, dès qu&apos;un appareil
+          Bluetooth lié à un véhicule est connecté.
+        </Text>
+        <View className="flex-row gap-3">
+          <Link href="/trajets" asChild>
+            <Pressable className="h-12 flex-1 items-center justify-center rounded-xl border border-line bg-surface">
+              <Text className="text-sm font-semibold text-foreground">Mes trajets</Text>
+            </Pressable>
+          </Link>
+          <Link href="/appareils" asChild>
+            <Pressable className="h-12 flex-1 items-center justify-center rounded-xl border border-line bg-surface">
+              <Text className="text-sm font-semibold text-foreground">Appareils</Text>
+            </Pressable>
+          </Link>
+        </View>
       </View>
 
       <View className="gap-3">
@@ -177,6 +198,13 @@ export default function ProfileScreen() {
             {plural(restored.maintenanceRecords)} et {restored.maintenanceReminders} entretien
             {plural(restored.maintenanceReminders)} à venir.
           </Text>
+          {restored.trips > 0 && (
+            <Text className="text-[13px] text-foreground">
+              {restored.trips} trajet{plural(restored.trips)} mesuré{plural(restored.trips)} et{' '}
+              {restored.bluetoothDeviceLinks} appareil{plural(restored.bluetoothDeviceLinks)} lié
+              {plural(restored.bluetoothDeviceLinks)}.
+            </Text>
+          )}
           {restored.photosSkipped > 0 && (
             <Text className="text-[13px] text-foreground-muted">
               {restored.photosSkipped} photo{plural(restored.photosSkipped)} n&apos;

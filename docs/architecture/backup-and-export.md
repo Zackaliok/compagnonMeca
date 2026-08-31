@@ -48,12 +48,14 @@ Versionné et auto-identifié (`format` + `version`). L'import **refuse** un fic
 ```json
 {
   "format": "compagnon-meca-backup",
-  "version": 3,
+  "version": 4,
   "exportedAt": "2026-07-29T…",
   "vehicles": [ … ],
   "maintenanceRecords": [ … ],
   "maintenanceReminders": [ … ],
   "technicalInspections": [ … ],
+  "bluetoothDeviceLinks": [ … ],
+  "trips": [ … ],
   "photos": { "<uri d'origine>": { "mimeType": "image/jpeg", "base64": "…" } }
 }
 ```
@@ -64,7 +66,9 @@ La v2 a ajouté `maintenanceReminders`, les entretiens à venir ([ADR 0007](../a
 
 La v3 a ajouté `technicalInspections`, les contrôles techniques et leurs défaillances ([ADR 0013](../adr/0013-controle-technique-entite-dediee.md)). Rien là-dedans ne se recalcule : un procès-verbal est un fait daté, et le perdre voudrait dire redemander au centre l'historique du véhicule.
 
-`backupSchema` est une union : un fichier v1 ou v2 est accepté et remonte avec les listes manquantes vides — le moteur de planification reconstruit les jalons au lancement suivant, les contrôles techniques restent à ressaisir depuis les PV. Une sauvegarde est exactement ce qu'on ouvre après avoir perdu un appareil, et ce serait un mauvais moment pour apprendre que le fichier est trop vieux. Un fichier d'une version **supérieure** reste refusé, lui : il contiendrait des données que cette version de l'application ne sait pas écrire, et les perdre silencieusement serait pire que l'échec.
+La v4 a ajouté `trips` et `bluetoothDeviceLinks`, le comptage automatique des kilomètres ([ADR 0015](../adr/0015-comptage-automatique-des-kilometres-par-bluetooth.md)). Un trajet est un fait, comme un entretien : la mesure a eu lieu une fois et personne ne saura la refaire. Surtout, chaque trajet porte `appliedMileage`, le compteur auquel il a déjà été porté — le perdre ferait recompter des kilomètres déjà comptés sur l'appareil restauré. Les liaisons appareil ↔ véhicules ne se recalculent pas non plus : elles ne vivent que dans la tête de l'utilisateur, et les adresses Bluetooth restent valables puisqu'elles décrivent l'autoradio, pas le téléphone qui l'a vu.
+
+`backupSchema` est une union : un fichier v1, v2 ou v3 est accepté et remonte avec les listes manquantes vides — le moteur de planification reconstruit les jalons au lancement suivant, les contrôles techniques restent à ressaisir depuis les PV, et un fichier antérieur à la v4 remonte sans trajet ni appareil lié (les appareils se relient à la première connexion). Une sauvegarde est exactement ce qu'on ouvre après avoir perdu un appareil, et ce serait un mauvais moment pour apprendre que le fichier est trop vieux. Un fichier d'une version **supérieure** reste refusé, lui : il contiendrait des données que cette version de l'application ne sait pas écrire, et les perdre silencieusement serait pire que l'échec.
 
 ### Pourquoi les photos sont encodées dans le fichier
 

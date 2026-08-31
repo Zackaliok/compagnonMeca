@@ -1,12 +1,16 @@
 import {
   buildSpecSheet,
+  describeDeviceLink,
   engineTypeLabels,
   formatCost,
   formatIsoDate,
   formatMileage,
+  formatTripDistance,
   getTotalCost,
+  linksForVehicle,
   sortByDateDesc,
   supportsTechnicalInspection,
+  totalsByVehicle,
   vehicleDisplayName,
 } from '@compagnon-meca/domain';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
@@ -26,6 +30,7 @@ import {
   useMaintenanceRecords,
 } from '../../../src/hooks/useMaintenanceRecords';
 import { useInspectionStanding } from '../../../src/hooks/useTechnicalInspections';
+import { useBluetoothDeviceLinks, useTrips } from '../../../src/hooks/useTrips';
 import { useDeleteVehicle, useVehicle } from '../../../src/hooks/useVehicles';
 import {
   describeInspectionDeadline,
@@ -50,6 +55,8 @@ export default function VehicleDetailScreen() {
   const { data: records } = useMaintenanceRecords(vehicleId);
   const health = useVehicleHealth(vehicleId);
   const inspectionStanding = useInspectionStanding(vehicleId);
+  const { data: trips } = useTrips();
+  const { data: deviceLinks } = useBluetoothDeviceLinks();
   const deleteVehicle = useDeleteVehicle();
   const deleteRecord = useDeleteMaintenanceRecord(vehicleId);
 
@@ -93,6 +100,8 @@ export default function VehicleDetailScreen() {
   const history = sortByDateDesc(records ?? []);
   const totalCost = getTotalCost(records ?? []);
   const specSheet = buildSpecSheet(vehicle);
+  const tripTotals = totalsByVehicle(trips ?? []).get(vehicle.id);
+  const vehicleLinks = linksForVehicle(deviceLinks ?? [], vehicle.id);
 
   return (
     <View className="flex-1 bg-background">
@@ -254,6 +263,34 @@ export default function VehicleDetailScreen() {
                   </Link>
                 </View>
               )}
+
+              <View className="gap-2.5">
+                <SectionLabel>Trajets mesurés</SectionLabel>
+                <Link href="/trajets" asChild>
+                  <Pressable className="gap-2 rounded-2xl border border-line bg-surface p-4">
+                    <Text className="font-display text-[15px] font-bold text-foreground">
+                      {tripTotals
+                        ? `${formatTripDistance(tripTotals.km)} sur ${tripTotals.count} trajet${
+                            tripTotals.count > 1 ? 's' : ''
+                          }`
+                        : 'Aucun trajet mesuré'}
+                    </Text>
+                    <Text className="font-mono text-[11px] leading-4 text-foreground-muted">
+                      {vehicleLinks.length === 0
+                        ? "Aucun appareil Bluetooth n'est lié à ce véhicule."
+                        : vehicleLinks
+                            .map(
+                              (link) =>
+                                `${link.name ?? link.address} → ${describeDeviceLink(
+                                  link,
+                                  vehicle ? [vehicle] : [],
+                                )}`,
+                            )
+                            .join(' · ')}
+                    </Text>
+                  </Pressable>
+                </Link>
+              </View>
 
               <View className="gap-2.5">
                 <SectionLabel>Fiche technique · ce véhicule</SectionLabel>

@@ -12,6 +12,9 @@ erDiagram
     TechnicalInspection ||--o{ InspectionDefect : "relève"
     TechnicalInspection ||--o| Attachment : "peut avoir un PV"
     Vehicle ||--o| Attachment : "peut avoir une photo"
+    Vehicle ||--o{ Trip : "a parcouru"
+    BluetoothDeviceLink }o--o{ Vehicle : "désigne (1..n)"
+    BluetoothDeviceLink ||--o{ Trip : "a déclenché"
 
     Vehicle {
         string id PK "uuid (nanoid)"
@@ -101,6 +104,35 @@ erDiagram
         bool repaired "réparée depuis"
     }
 
+    BluetoothDeviceLink {
+        string id PK "uuid (nanoid)"
+        string address "adresse MAC (Android) ou UUID (iOS), normalisée"
+        string name "optionnel : Cardo PACKTALK, Autoradio Clio"
+        string[] vehicleIds "1..n — plusieurs pour un intercom qui passe d'une moto à l'autre"
+        bool autoTrack "une connexion ouvre-t-elle un trajet ?"
+        string lastSeenAt "optionnel : dernière connexion vue"
+        string createdAt
+        string updatedAt
+    }
+
+    Trip {
+        string id PK "uuid (nanoid)"
+        string deviceAddress "l'appareil qui a ouvert le trajet"
+        string deviceName "optionnel : son nom au moment du trajet"
+        string vehicleId FK "NULL tant que la question n'est pas tranchée"
+        string[] candidateVehicleIds "les véhicules proposés, gelés à la fermeture"
+        string startedAt "connexion"
+        string endedAt "optionnel : déconnexion"
+        number distanceKm "mesuré au GPS, points aberrants écartés"
+        string status "active | pending | attributed | discarded"
+        string source "bluetooth | manual"
+        number appliedMileage "optionnel : le compteur atteint — garde-fou anti-double-comptage"
+        string attributedAt "optionnel"
+        string notes "optionnel"
+        string createdAt
+        string updatedAt
+    }
+
     Attachment {
         string id PK "uuid (nanoid)"
         string uri "référence opaque : Blob (web) ou fichier (mobile)"
@@ -122,6 +154,9 @@ erDiagram
 - **`label` en texte libre sur une défaillance**, avec `code` à côté : la nomenclature officielle compte plusieurs centaines d'entrées et change avec la réglementation. La recopier serait la figer, et une liste déroulante incomplète oblige à choisir « autre » pour la moitié des cas. `category` et `severity`, elles, sont fermées : ce sont elles qui décident de ce que l'application affiche.
 - **`repaired` garde la défaillance plutôt que de l'effacer** : le PV ne se réécrit pas, et savoir qu'un pneu a été changé après un refus vaut mieux que de ne plus rien savoir du refus.
 - **`validUntil` et `counterVisitBefore` sont saisis, pas calculés** : `suggestValidUntil` propose une date d'après la périodicité du type de véhicule (24 mois pour une voiture, 36 pour une moto) mais le formulaire ne la remplit que si l'utilisateur la demande. Un véhicule de collection, un utilitaire ou un PV étranger suivent d'autres règles, et c'est le document qui fait foi.
+- **`Trip.vehicleId` est le seul champ nullable de tout le modèle** : un trajet existe avant qu'on sache à qui il revient. C'est exactement le cas que le comptage automatique doit traiter — un intercom qui équipe deux motos ne désigne rien tout seul — et le rendre obligatoire reviendrait à devoir deviner. Voir [ADR 0015](../adr/0015-comptage-automatique-des-kilometres-par-bluetooth.md) et [trip-tracking.md](trip-tracking.md).
+- **`candidateVehicleIds` est recopié, pas relu** : ce que l'application a demandé doit rester ce qu'elle demandait, même si l'utilisateur lie une troisième moto à son intercom entre-temps. À l'affichage, la liste est recroisée avec la flotte réelle (`resolveCandidates`) pour ne jamais proposer un véhicule vendu depuis.
+- **`appliedMileage` est le garde-fou du compteur** : c'est lui, et non l'ordre des écritures, qui empêche un trajet d'être compté deux fois. Un trajet qui le porte ne sera jamais rejoué, quoi qu'il arrive ensuite à son statut — d'où sa présence dans la sauvegarde.
 - **`registration` (immatriculation) est optionnel** : les vélos et autres véhicules non motorisés n'en ont pas.
 - **Les informations avancées sont plates, fermées et facultatives** : onze champs optionnels (`engineType` → `wheelDiameterIn`) portés directement par `Vehicle` plutôt que par un sous-objet, avec des listes fermées pour tout ce qui s'énumère. Les formulaires les replient par défaut et n'en affichent que ce qui a du sens pour le véhicule en cours — `isTechFieldRelevant` (`packages/domain/src/entities/vehicle-tech.ts`) décide, à partir du type et du type de moteur. Le schéma, lui, ne valide pas cette pertinence : un champ devenu hors sujet est masqué, pas effacé. Voir [ADR 0012](../adr/0012-informations-avancees-optionnelles.md).
 - **`MaintenanceReminder` porte deux comportements sous un seul type** : une date choisie par l'utilisateur ne bouge jamais, un jalon projeté glisse d'une semaine à chaque rappel non validé. `kind` est ce qui les sépare, et le reste des champs (`ruleKey`, `anchorRecordId`, `postponedCount`) n'a de sens que pour le second. Voir [ADR 0007](../adr/0007-maintenance-milestones-vs-planned-entretiens.md) et [maintenance-planning.md](maintenance-planning.md).

@@ -6,15 +6,17 @@ import { usePathname } from 'next/navigation';
 import { Icon, type IconName } from '@/components/ui/Icon';
 
 /**
- * The six places the app goes. Order is the order of a maintenance
- * thought: what needs doing, on what, when, what was done, what is being
- * asked of me, and finally how the app itself is set up.
+ * The seven places the app goes. Order is the order of a maintenance
+ * thought: what needs doing, on what, when, what was done, what the
+ * kilometres are doing, what is being asked of me, and finally how the
+ * app itself is set up.
  */
 const links = [
   { href: '/tableau-de-bord', label: 'Tableau de bord', icon: 'dashboard' },
   { href: '/vehicles', label: 'Garage', icon: 'garage' },
   { href: '/calendrier', label: 'Agenda', icon: 'agenda' },
   { href: '/journal', label: 'Journal', icon: 'journal' },
+  { href: '/trajets', label: 'Trajets', icon: 'route' },
   { href: '/rappels', label: 'Rappels', icon: 'bell' },
   { href: '/sauvegarde', label: 'Réglages', icon: 'settings' },
 ] as const satisfies readonly { href: string; label: string; icon: IconName }[];
@@ -29,6 +31,9 @@ export type NavBadges = Partial<Record<(typeof links)[number]['href'], number>>;
 const badgeTone: Record<string, 'muted' | 'accent' | 'filled'> = {
   '/vehicles': 'muted',
   '/calendrier': 'accent',
+  // Un trajet sans réponse est un trajet dont les kilomètres n'atteignent
+  // aucun compteur : c'est une demande, pas une information.
+  '/trajets': 'filled',
   '/rappels': 'filled',
 };
 

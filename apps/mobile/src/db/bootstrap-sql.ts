@@ -103,6 +103,38 @@ export const BOOTSTRAP_SQL = `
     ON technical_inspections (vehicle_id);
   CREATE INDEX IF NOT EXISTS technical_inspections_date_idx
     ON technical_inspections (date);
+  CREATE TABLE IF NOT EXISTS bluetooth_device_links (
+    id text PRIMARY KEY NOT NULL,
+    address text NOT NULL,
+    name text,
+    vehicle_ids text DEFAULT '[]' NOT NULL,
+    auto_track integer DEFAULT true NOT NULL,
+    last_seen_at text,
+    created_at text NOT NULL,
+    updated_at text NOT NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS bluetooth_device_links_address_idx
+    ON bluetooth_device_links (address);
+  CREATE TABLE IF NOT EXISTS trips (
+    id text PRIMARY KEY NOT NULL,
+    device_address text NOT NULL,
+    device_name text,
+    vehicle_id text,
+    candidate_vehicle_ids text DEFAULT '[]' NOT NULL,
+    started_at text NOT NULL,
+    ended_at text,
+    distance_km real NOT NULL,
+    status text NOT NULL,
+    source text NOT NULL,
+    applied_mileage real,
+    attributed_at text,
+    notes text,
+    created_at text NOT NULL,
+    updated_at text NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS trips_vehicle_id_idx ON trips (vehicle_id);
+  CREATE INDEX IF NOT EXISTS trips_status_idx ON trips (status);
+  CREATE INDEX IF NOT EXISTS trips_started_at_idx ON trips (started_at);
 `;
 
 /**
