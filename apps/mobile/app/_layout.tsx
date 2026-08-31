@@ -13,10 +13,12 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppTabBar } from '../src/components/AppTabBar';
 import { MaintenanceBriefingGate } from '../src/components/MaintenanceBriefingGate';
+import { TripAttributionGate } from '../src/components/TripAttributionGate';
 import { ToastProvider } from '../src/components/ui/Toast';
 import { RepositoryProvider } from '../src/data/repository-context';
 import { bootstrapDatabase } from '../src/db/client';
 import { loadThemePreference, ThemeProvider } from '../src/theme/theme-context';
+import { TripTrackingProvider } from '../src/tracking/trip-tracker-context';
 import { useThemeColors } from '../src/theme/useThemeColors';
 
 import '../global.css';
@@ -50,37 +52,45 @@ export default function RootLayout() {
       <ThemeProvider initialPreference={startup.themePreference}>
         <QueryClientProvider client={queryClient}>
           <RepositoryProvider>
-            <ToastProvider>
-              {/* "auto" reads the app's color scheme, which the theme
+            {/* Le suivi des trajets est monté à la racine : une connexion
+                Bluetooth arrive pendant qu'on regarde n'importe quel
+                écran, ou aucun. */}
+            <TripTrackingProvider>
+              <ToastProvider>
+                {/* "auto" reads the app's color scheme, which the theme
                   preference drives through NativeWind. */}
-              <StatusBar style="auto" />
-              {/* Every screen draws its own header — the maquette's are
+                <StatusBar style="auto" />
+                {/* Every screen draws its own header — the maquette's are
                   part of the content (a rounded surface bleeding under
                   the status bar on a vehicle sheet, a plain title
                   elsewhere), which a stack header cannot express. */}
-              <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-                <Stack
-                  screenOptions={{
-                    headerShown: false,
-                    contentStyle: { backgroundColor: colors.background },
-                  }}
-                >
-                  <Stack.Screen name="vehicles/new" options={{ presentation: 'modal' }} />
-                  <Stack.Screen
-                    name="vehicles/[vehicleId]/maintenance/new"
-                    options={{ presentation: 'modal' }}
-                  />
-                  <Stack.Screen
-                    name="vehicles/[vehicleId]/entretiens/planifier"
-                    options={{ presentation: 'modal' }}
-                  />
-                </Stack>
-              </SafeAreaView>
-              <AppTabBar />
-              {/* Outside the stack: the summary is about the whole fleet,
+                <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+                  <Stack
+                    screenOptions={{
+                      headerShown: false,
+                      contentStyle: { backgroundColor: colors.background },
+                    }}
+                  >
+                    <Stack.Screen name="vehicles/new" options={{ presentation: 'modal' }} />
+                    <Stack.Screen
+                      name="vehicles/[vehicleId]/maintenance/new"
+                      options={{ presentation: 'modal' }}
+                    />
+                    <Stack.Screen
+                      name="vehicles/[vehicleId]/entretiens/planifier"
+                      options={{ presentation: 'modal' }}
+                    />
+                  </Stack>
+                </SafeAreaView>
+                <AppTabBar />
+                {/* Outside the stack: the summary is about the whole fleet,
                   not about whichever screen the app happened to open on. */}
-              <MaintenanceBriefingGate />
-            </ToastProvider>
+                <MaintenanceBriefingGate />
+                {/* Idem : « quel véhicule avez-vous utilisé ? » se pose au
+                  retour dans l'application, pas sur un écran précis. */}
+                <TripAttributionGate />
+              </ToastProvider>
+            </TripTrackingProvider>
           </RepositoryProvider>
         </QueryClientProvider>
       </ThemeProvider>

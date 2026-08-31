@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import type { VehicleInput } from '../schemas/vehicle.schema';
 import { InMemoryAttachmentStorage } from '../testing/in-memory-attachment-storage';
+import { InMemoryBluetoothDeviceLinkRepository } from '../testing/in-memory-bluetooth-device-link-repository';
 import { InMemoryMaintenanceRecordRepository } from '../testing/in-memory-maintenance-record-repository';
 import { InMemoryMaintenanceReminderRepository } from '../testing/in-memory-maintenance-reminder-repository';
 import { InMemoryTechnicalInspectionRepository } from '../testing/in-memory-technical-inspection-repository';
+import { InMemoryTripRepository } from '../testing/in-memory-trip-repository';
 import { InMemoryVehicleRepository } from '../testing/in-memory-vehicle-repository';
 
 import { BACKUP_FORMAT, BACKUP_VERSION } from './backup-schema';
@@ -25,6 +27,8 @@ function makeSources(): BackupSources & { attachmentStorage: InMemoryAttachmentS
     maintenanceRecordRepository: new InMemoryMaintenanceRecordRepository(),
     maintenanceReminderRepository: new InMemoryMaintenanceReminderRepository(),
     technicalInspectionRepository: new InMemoryTechnicalInspectionRepository(),
+    bluetoothDeviceLinkRepository: new InMemoryBluetoothDeviceLinkRepository(),
+    tripRepository: new InMemoryTripRepository(),
     attachmentStorage: new InMemoryAttachmentStorage(),
   };
 }
@@ -229,6 +233,8 @@ describe('parseBackup', () => {
     expect(parsed.vehicles).toHaveLength(1);
     expect(parsed.maintenanceReminders).toEqual([]);
     expect(parsed.technicalInspections).toEqual([]);
+    expect(parsed.trips).toEqual([]);
+    expect(parsed.bluetoothDeviceLinks).toEqual([]);
   });
 
   it('still reads a v2 file, and gives it an empty list of contrôles techniques', () => {
@@ -246,6 +252,87 @@ describe('parseBackup', () => {
 
     expect(parsed.version).toBe(BACKUP_VERSION);
     expect(parsed.technicalInspections).toEqual([]);
+  });
+
+  it('still reads a v3 file, and gives it no trip and no linked device', () => {
+    const v3 = JSON.stringify({
+      format: BACKUP_FORMAT,
+      version: 3,
+      exportedAt: '2026-07-29T00:00:00.000Z',
+      vehicles: [],
+      maintenanceRecords: [],
+      maintenanceReminders: [],
+      technicalInspections: [],
+      photos: {},
+    });
+
+    const parsed = parseBackup(v3);
+
+    expect(parsed.version).toBe(BACKUP_VERSION);
+    expect(parsed.trips).toEqual([]);
+    expect(parsed.bluetoothDeviceLinks).toEqual([]);
+  });
+});
+
+describe('trips and linked devices in a backup', () => {
+  it('carries the trips and the device links across, applied mileage included', async () => {
+    const source = makeSources();
+    const vehicle = await source.vehicleRepository.create(sampleVehicle);
+    await source.bluetoothDeviceLinkRepository.create({
+      address: 'AA:BB:CC:DD:EE:FF',
+      name: 'Cardo PACKTALK',
+      vehicleIds: [vehicle.id],
+      autoTrack: true,
+    });
+    const trip = await source.tripRepository.create({
+      deviceAddress: 'AA:BB:CC:DD:EE:FF',
+      vehicleId: vehicle.id,
+      candidateVehicleIds: [vehicle.id],
+      startedAt: '2026-04-12T08:00:00.000Z',
+      endedAt: '2026-04-12T08:40:00.000Z',
+      distanceKm: 12.4,
+      status: 'attributed',
+      source: 'bluetooth',
+      appliedMileage: 32012,
+    });
+
+    const file = serializeBackup(await createBackup(source));
+    const target = makeSources();
+    const summary = await restoreBackup(parseBackup(file), target);
+
+    expect(summary.trips).toBe(1);
+    expect(summary.bluetoothDeviceLinks).toBe(1);
+    // Sans `appliedMileage`, l'appareil restauré recompterait ces
+    // kilomètres au premier lancement.
+    expect(await target.tripRepository.getById(trip.id)).toMatchObject({
+      distanceKm: 12.4,
+      appliedMileage: 32012,
+      vehicleId: vehicle.id,
+    });
+    expect(
+      (await target.bluetoothDeviceLinkRepository.getByAddress('AA:BB:CC:DD:EE:FF'))?.vehicleIds,
+    ).toEqual([vehicle.id]);
+  });
+
+  it('keeps a trip still waiting for an answer', async () => {
+    const source = makeSources();
+    await source.tripRepository.create({
+      deviceAddress: 'AA:BB:CC:DD:EE:FF',
+      vehicleId: null,
+      candidateVehicleIds: ['vehicle-1', 'vehicle-2'],
+      startedAt: '2026-04-12T08:00:00.000Z',
+      endedAt: '2026-04-12T08:40:00.000Z',
+      distanceKm: 12.4,
+      status: 'pending',
+      source: 'bluetooth',
+    });
+
+    const target = makeSources();
+    await restoreBackup(parseBackup(serializeBackup(await createBackup(source))), target);
+
+    const pending = await target.tripRepository.listPending();
+    expect(pending).toHaveLength(1);
+    expect(pending[0]?.candidateVehicleIds).toEqual(['vehicle-1', 'vehicle-2']);
   });
 });
 
@@ -271,6 +358,8 @@ describe('restoreBackup', () => {
       maintenanceRecords: 1,
       maintenanceReminders: 0,
       technicalInspections: 0,
+      bluetoothDeviceLinks: 0,
+      trips: 0,
       photosSkipped: 0,
     });
     expect(await target.vehicleRepository.getById(vehicle.id)).toMatchObject({

@@ -1,6 +1,6 @@
 'use client';
 
-import { formatMileage, plural, vehicleDisplayName } from '@compagnon-meca/domain';
+import { formatMileage, pendingTrips, plural, vehicleDisplayName } from '@compagnon-meca/domain';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -10,6 +10,7 @@ import { Icon } from '@/components/ui/Icon';
 import { SectionLabel } from '@/components/ui/Surface';
 import { VehicleAvatar } from '@/components/ui/VehicleAvatar';
 import { useFleetBriefing } from '@/hooks/useFleetBriefing';
+import { useTrips } from '@/hooks/useTrips';
 import { useVehicles } from '@/hooks/useVehicles';
 import { healthStyles } from '@/lib/maintenance-presentation';
 
@@ -26,6 +27,7 @@ import { healthStyles } from '@/lib/maintenance-presentation';
 export function AppShell({ children }: { children: ReactNode }) {
   const { data: vehicles } = useVehicles();
   const { briefing } = useFleetBriefing();
+  const { data: trips } = useTrips();
   const pathname = usePathname();
 
   const pending = briefing?.vehicles.reduce(
@@ -35,6 +37,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const badges: NavBadges = {
     '/vehicles': vehicles?.length,
     '/calendrier': pending,
+    // Seuls les trajets en attente de réponse comptent : le reste est de
+    // l'historique, et un badge sur de l'historique ne veut rien dire.
+    '/trajets': pendingTrips(trips ?? []).length,
     '/rappels': (briefing?.totalOverdue ?? 0) + (briefing?.totalDueSoon ?? 0),
   };
 

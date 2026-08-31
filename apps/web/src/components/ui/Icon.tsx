@@ -77,6 +77,14 @@ const paths: Record<string, ReactNode> = {
       <path d="m9 14 2.2 2.2L15.5 12" />
     </>
   ),
+  /** Les trajets : une route qui s'éloigne, et le point d'où l'on part. */
+  route: (
+    <>
+      <path d="M9 20V8a3 3 0 0 1 3-3h1.5a3 3 0 0 1 0 6H12" />
+      <circle cx="9" cy="20" r="1.6" />
+      <circle cx="15" cy="4" r="1.6" />
+    </>
+  ),
   wrench: (
     <path d="M15.5 4.5a4.5 4.5 0 0 0-5.9 5.6L4 15.7 6.3 18l5.6-5.6a4.5 4.5 0 0 0 5.6-5.9l-2.6 2.6-2.1-2.1z" />
   ),

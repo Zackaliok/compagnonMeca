@@ -62,6 +62,8 @@ export function useDeleteVehicle() {
     maintenanceRecordRepository,
     maintenanceReminderRepository,
     technicalInspectionRepository,
+    bluetoothDeviceLinkRepository,
+    tripRepository,
     attachmentStorage,
   } = useRepositories();
   const queryClient = useQueryClient();
@@ -76,6 +78,11 @@ export function useDeleteVehicle() {
       await maintenanceRecordRepository.deleteByVehicle(id);
       await maintenanceReminderRepository.deleteByVehicle(id);
       await technicalInspectionRepository.deleteByVehicle(id);
+      // Les trajets qui lui étaient attribués s'en vont avec lui ; les
+      // appareils qui le désignaient le perdent, et ceux qui ne
+      // désignaient que lui disparaissent.
+      await tripRepository.deleteByVehicle(id);
+      await bluetoothDeviceLinkRepository.deleteVehicleReferences(id);
       await vehicleRepository.delete(id);
 
       await deleteAttachmentBytes(attachmentStorage, [

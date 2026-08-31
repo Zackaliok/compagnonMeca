@@ -4,18 +4,20 @@ Logique métier partagée entre `apps/web` et `apps/mobile` : entités, schémas
 
 ```
 src/
-├── entities/       Types (Vehicle, MaintenanceRecord, MaintenanceReminder, TechnicalInspection, Attachment, VehicleType, listes et libellés des informations avancées)
+├── entities/       Types (Vehicle, MaintenanceRecord, MaintenanceReminder, TechnicalInspection, Trip, BluetoothDeviceLink, Attachment, VehicleType, listes et libellés des informations avancées)
 ├── schemas/         Schémas zod — source de vérité, les types de entities/ sont dérivés via z.infer
-├── repositories/     Interfaces (VehicleRepository, MaintenanceRecordRepository, MaintenanceReminderRepository, TechnicalInspectionRepository, AttachmentStorage)
+├── repositories/     Interfaces (VehicleRepository, MaintenanceRecordRepository, MaintenanceReminderRepository, TechnicalInspectionRepository, TripRepository, BluetoothDeviceLinkRepository, AttachmentStorage)
 ├── logic/            Fonctions pures (génération d'id, dates, formatage, agrégats sur l'historique)
 ├── maintenance/       Moteur de planification : catalogue d'intervalles, projections, glissement hebdomadaire, calendrier, score santé
 ├── inspections/       Contrôle technique : véhicules concernés, périodicités proposées, statut réglementaire, tri et regroupement des défaillances
+├── mileage/           Relevé du compteur : plancher à respecter, estimation du jour, incréments par type de véhicule
+├── tracking/          Comptage automatique : mesure d'un segment GPS, session de trajet, attribution à un véhicule, application au compteur
 ├── backup/            Sauvegarde JSON versionnée et carnet CSV
 ├── attachments/        Règles sur les pièces jointes (un PDF au plus par type — facture, procès-verbal —, nettoyage des octets orphelins)
 └── testing/            Fakes en mémoire + suite de tests "contract" (voir plus bas)
 ```
 
-Voir [docs/architecture/domain-model.md](../../docs/architecture/domain-model.md) pour le schéma des entités, [docs/architecture/maintenance-planning.md](../../docs/architecture/maintenance-planning.md) pour le moteur de planification, et [docs/architecture/data-layer.md](../../docs/architecture/data-layer.md) pour comment les interfaces de repository sont consommées.
+Voir [docs/architecture/trip-tracking.md](../../docs/architecture/trip-tracking.md) pour le comptage automatique des kilomètres, [docs/architecture/domain-model.md](../../docs/architecture/domain-model.md) pour le schéma des entités, [docs/architecture/maintenance-planning.md](../../docs/architecture/maintenance-planning.md) pour le moteur de planification, et [docs/architecture/data-layer.md](../../docs/architecture/data-layer.md) pour comment les interfaces de repository sont consommées.
 
 ## Ajouter une entité
 

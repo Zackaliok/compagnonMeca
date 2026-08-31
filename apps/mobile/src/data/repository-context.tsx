@@ -1,16 +1,20 @@
 import type {
   AttachmentStorage,
+  BluetoothDeviceLinkRepository,
   MaintenanceRecordRepository,
   MaintenanceReminderRepository,
   TechnicalInspectionRepository,
+  TripRepository,
   VehicleRepository,
 } from '@compagnon-meca/domain';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
 import { db } from '../db/client';
+import { DrizzleBluetoothDeviceLinkRepository } from './drizzle-bluetooth-device-link-repository';
 import { DrizzleMaintenanceRecordRepository } from './drizzle-maintenance-record-repository';
 import { DrizzleMaintenanceReminderRepository } from './drizzle-maintenance-reminder-repository';
 import { DrizzleTechnicalInspectionRepository } from './drizzle-technical-inspection-repository';
+import { DrizzleTripRepository } from './drizzle-trip-repository';
 import { DrizzleVehicleRepository } from './drizzle-vehicle-repository';
 import { FileSystemAttachmentStorage } from './file-system-attachment-storage';
 
@@ -19,6 +23,8 @@ export interface Repositories {
   maintenanceRecordRepository: MaintenanceRecordRepository;
   maintenanceReminderRepository: MaintenanceReminderRepository;
   technicalInspectionRepository: TechnicalInspectionRepository;
+  bluetoothDeviceLinkRepository: BluetoothDeviceLinkRepository;
+  tripRepository: TripRepository;
   attachmentStorage: AttachmentStorage;
 }
 
@@ -36,6 +42,8 @@ export function RepositoryProvider({ children }: { children: ReactNode }) {
       maintenanceRecordRepository: new DrizzleMaintenanceRecordRepository(db),
       maintenanceReminderRepository: new DrizzleMaintenanceReminderRepository(db),
       technicalInspectionRepository: new DrizzleTechnicalInspectionRepository(db),
+      bluetoothDeviceLinkRepository: new DrizzleBluetoothDeviceLinkRepository(db),
+      tripRepository: new DrizzleTripRepository(db),
       attachmentStorage: new FileSystemAttachmentStorage(),
     }),
     [],

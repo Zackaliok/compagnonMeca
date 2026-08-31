@@ -19,7 +19,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "BLUETOOTH_CONNECT"]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -40,6 +41,14 @@
         "expo-image-picker",
         {
           "photosPermission": "Autoriser compagnonMeca à accéder à vos photos pour illustrer vos véhicules et entretiens."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Autoriser compagnonMeca à utiliser votre position pour mesurer les kilomètres parcourus pendant vos trajets.",
+          "locationWhenInUsePermission": "Autoriser compagnonMeca à utiliser votre position pour mesurer les kilomètres parcourus pendant vos trajets.",
+          "isAndroidBackgroundLocationEnabled": false
         }
       ]
     ]

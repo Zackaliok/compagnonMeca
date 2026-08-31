@@ -4,7 +4,7 @@ Voir [ADR 0003](../adr/0003-local-first-repository-pattern.md) et [ADR 0004](../
 
 ## Vue en couches
 
-Aucun composant ni hook UI n'importe jamais Dexie ou Drizzle directement — seulement les interfaces `VehicleRepository` / `MaintenanceRecordRepository` / `MaintenanceReminderRepository` / `TechnicalInspectionRepository` / `AttachmentStorage` de `packages/domain`. C'est cette indirection qui permettra de brancher un backend plus tard sans toucher à l'UI.
+Aucun composant ni hook UI n'importe jamais Dexie ou Drizzle directement — seulement les interfaces `VehicleRepository` / `MaintenanceRecordRepository` / `MaintenanceReminderRepository` / `TechnicalInspectionRepository` / `TripRepository` / `BluetoothDeviceLinkRepository` / `AttachmentStorage` de `packages/domain`. C'est cette indirection qui permettra de brancher un backend plus tard sans toucher à l'UI.
 
 ```mermaid
 flowchart TB
@@ -21,12 +21,12 @@ flowchart TB
     end
 
     subgraph WebImpl["apps/web/src/data (implémentation web)"]
-        Dexie["DexieVehicleRepository<br/>DexieMaintenanceRecordRepository<br/>DexieMaintenanceReminderRepository<br/>DexieTechnicalInspectionRepository<br/>DexieAttachmentStorage"]
+        Dexie["DexieVehicleRepository<br/>DexieMaintenanceRecordRepository<br/>DexieMaintenanceReminderRepository<br/>DexieTechnicalInspectionRepository<br/>DexieTripRepository<br/>DexieBluetoothDeviceLinkRepository<br/>DexieAttachmentStorage"]
         IndexedDB[("IndexedDB<br/>(navigateur)")]
     end
 
     subgraph MobileImpl["apps/mobile/src/data (implémentation mobile)"]
-        Drizzle["DrizzleVehicleRepository<br/>DrizzleMaintenanceRecordRepository<br/>DrizzleMaintenanceReminderRepository<br/>DrizzleTechnicalInspectionRepository<br/>FileSystemAttachmentStorage"]
+        Drizzle["DrizzleVehicleRepository<br/>DrizzleMaintenanceRecordRepository<br/>DrizzleMaintenanceReminderRepository<br/>DrizzleTechnicalInspectionRepository<br/>DrizzleTripRepository<br/>DrizzleBluetoothDeviceLinkRepository<br/>FileSystemAttachmentStorage"]
         SQLite[("SQLite<br/>(expo-sqlite, JSI natif)")]
     end
 

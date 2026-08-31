@@ -43,6 +43,10 @@ export interface RestoreSummary {
   maintenanceReminders: number;
   /** Contrôles techniques; always 0 when restoring a v1 or v2 file. */
   technicalInspections: number;
+  /** Appareils Bluetooth liés; always 0 before v4. */
+  bluetoothDeviceLinks: number;
+  /** Trajets mesurés; always 0 before v4. */
+  trips: number;
   /** Photos in the file that couldn't be written back locally. */
   photosSkipped: number;
 }
@@ -68,6 +72,8 @@ export async function restoreBackup(
     maintenanceRecordRepository,
     maintenanceReminderRepository,
     technicalInspectionRepository,
+    bluetoothDeviceLinkRepository,
+    tripRepository,
     attachmentStorage,
   }: BackupSources,
 ): Promise<RestoreSummary> {
@@ -116,6 +122,12 @@ export async function restoreBackup(
   // Ids are preserved above, so the `anchorRecordId` each milestone was
   // projected from still points at the right record on the new device.
   await maintenanceReminderRepository.replaceAll(backup.maintenanceReminders);
+  // Les ids de véhicules sont préservés eux aussi, donc les appareils
+  // désignent toujours les bons — et `appliedMileage` repart avec ses
+  // trajets, ce qui garantit qu'aucun kilomètre déjà compté ne sera
+  // rejoué sur le nouvel appareil.
+  await bluetoothDeviceLinkRepository.replaceAll(backup.bluetoothDeviceLinks);
+  await tripRepository.replaceAll(backup.trips);
 
   // The entities pointing at these are gone now; dropping the bytes keeps
   // repeated restores from accumulating orphans. Best-effort by design —
@@ -129,6 +141,8 @@ export async function restoreBackup(
     maintenanceRecords: maintenanceRecords.length,
     maintenanceReminders: backup.maintenanceReminders.length,
     technicalInspections: technicalInspections.length,
+    bluetoothDeviceLinks: backup.bluetoothDeviceLinks.length,
+    trips: backup.trips.length,
     photosSkipped,
   };
 }

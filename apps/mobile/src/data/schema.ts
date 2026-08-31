@@ -1,4 +1,4 @@
-import { index, sqliteTable, text, real, integer } from 'drizzle-orm/sqlite-core';
+import { index, sqliteTable, text, real, integer, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { Attachment, InspectionDefect } from '@compagnon-meca/domain';
 
 /**
@@ -133,5 +133,77 @@ export const technicalInspections = sqliteTable(
   (table) => ({
     vehicleIdIdx: index('technical_inspections_vehicle_id_idx').on(table.vehicleId),
     dateIdx: index('technical_inspections_date_idx').on(table.date),
+  }),
+);
+
+/**
+ * Les appareils Bluetooth connus, et les véhicules qu'ils désignent.
+ *
+ * `address` est unique et indexée : c'est la lecture faite à chaque
+ * connexion, éventuellement pendant que le système réveille
+ * l'application, et deux liaisons pour le même autoradio rendraient
+ * l'attribution non déterministe.
+ *
+ * `vehicle_ids` est sérialisé en JSON comme `disabled_rule_keys` : une
+ * poignée d'ids par appareil, jamais interrogés pour eux-mêmes, et une
+ * table de jointure coûterait une lecture de plus au pire moment.
+ */
+export const bluetoothDeviceLinks = sqliteTable(
+  'bluetooth_device_links',
+  {
+    id: text('id').primaryKey(),
+    address: text('address').notNull(),
+    name: text('name'),
+    vehicleIds: text('vehicle_ids', { mode: 'json' }).notNull().$type<string[]>().default([]),
+    autoTrack: integer('auto_track', { mode: 'boolean' }).notNull().default(true),
+    lastSeenAt: text('last_seen_at'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  // Drizzle 0.36 takes the extra config as an object, not the array form
+  // the newer docs show.
+  (table) => ({
+    addressIdx: uniqueIndex('bluetooth_device_links_address_idx').on(table.address),
+  }),
+);
+
+/**
+ * Les trajets mesurés.
+ *
+ * `vehicle_id` est nullable, ce qu'aucune autre table de l'application
+ * ne se permet : un trajet existe avant qu'on sache à qui il revient,
+ * et c'est précisément le cas que la fonctionnalité doit gérer.
+ *
+ * `status` est indexé parce que les deux lectures du démarrage — les
+ * trajets restés ouverts, ceux qui attendent une réponse — passent par
+ * lui, et `started_at` parce que c'est le seul ordre dans lequel un
+ * trajet se lit.
+ */
+export const trips = sqliteTable(
+  'trips',
+  {
+    id: text('id').primaryKey(),
+    deviceAddress: text('device_address').notNull(),
+    deviceName: text('device_name'),
+    vehicleId: text('vehicle_id'),
+    candidateVehicleIds: text('candidate_vehicle_ids', { mode: 'json' })
+      .notNull()
+      .$type<string[]>()
+      .default([]),
+    startedAt: text('started_at').notNull(),
+    endedAt: text('ended_at'),
+    distanceKm: real('distance_km').notNull(),
+    status: text('status').notNull(),
+    source: text('source').notNull(),
+    appliedMileage: real('applied_mileage'),
+    attributedAt: text('attributed_at'),
+    notes: text('notes'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => ({
+    vehicleIdIdx: index('trips_vehicle_id_idx').on(table.vehicleId),
+    statusIdx: index('trips_status_idx').on(table.status),
+    startedAtIdx: index('trips_started_at_idx').on(table.startedAt),
   }),
 );
