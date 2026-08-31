@@ -12,10 +12,11 @@ import { useToday } from '@/hooks/useToday';
 /**
  * Everything the app would have notified about, in one place.
  *
- * There is no push notification and no e-mail (see ADR 0007), so "unread"
- * can't mean what it means in a mail app. It means *late or coming up*: a
- * rappel leaves this list when the entretien behind it is recorded, which
- * is the only thing that ends it anyway.
+ * This is the list, not the inbox: a notification (ADR 0014) is a copy of
+ * a line here, sent to the browser at the right moment, and dismissing it
+ * changes nothing. So "unread" can't mean what it means in a mail app —
+ * it means *late or coming up*, and a rappel leaves this list when the
+ * entretien behind it is recorded, which is the only thing that ends it.
  */
 export default function RappelsPage() {
   const { briefing, isLoading } = useFleetBriefing();
@@ -73,8 +74,9 @@ export default function RappelsPage() {
         )}
 
         <p className="mt-1 font-mono text-[10px] leading-relaxed text-foreground-faint">
-          Les rappels vivent dans l&apos;application : un jalon non validé glisse d&apos;une semaine
-          et revient ici, une fois par semaine. Aujourd&apos;hui, le {today}.
+          Un jalon non validé glisse d&apos;une semaine et revient ici, une fois par semaine. Pour
+          en être averti hors de l&apos;application, activez les notifications dans Réglages.
+          Aujourd&apos;hui, le {today}.
         </p>
       </div>
     </Page>

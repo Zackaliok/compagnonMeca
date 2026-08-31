@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { MaintenanceBriefingGate } from '@/components/MaintenanceBriefingGate';
 import { RepositoryProvider } from '@/data/repository-context';
+import { NotificationProvider } from '@/notifications/notification-context';
 import { DeviceThemeWatcher } from '@/theme/theme';
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -23,8 +24,10 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <DeviceThemeWatcher />
       <RepositoryProvider>
-        <MaintenanceBriefingGate />
-        {children}
+        <NotificationProvider>
+          <MaintenanceBriefingGate />
+          {children}
+        </NotificationProvider>
       </RepositoryProvider>
     </QueryClientProvider>
   );

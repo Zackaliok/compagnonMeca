@@ -11,6 +11,7 @@ import {
 import { useRef, useState, type ReactNode } from 'react';
 
 import { ExportVehicleCsvButton } from '@/components/ExportVehicleCsvButton';
+import { NotificationSettings } from '@/components/NotificationSettings';
 import { Page } from '@/components/Page';
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 import { Icon } from '@/components/ui/Icon';
@@ -66,7 +67,7 @@ export default function BackupPage() {
   const totalSpent = (records ?? []).reduce((total, record) => total + (record.cost ?? 0), 0);
 
   return (
-    <Page title="Réglages" subtitle="Apparence, sauvegarde et export">
+    <Page title="Réglages" subtitle="Apparence, notifications, sauvegarde et export">
       <div className="grid max-w-[1060px] grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-5">
           <Card className="flex flex-col overflow-hidden">
@@ -116,6 +117,8 @@ export default function BackupPage() {
               last
             />
           </Card>
+
+          <NotificationSettings />
 
           <input
             ref={fileInputRef}
