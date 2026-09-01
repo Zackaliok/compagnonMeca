@@ -2,6 +2,13 @@
 node_modules/
 .pnpm-store/
 
+# ce monorepo est pnpm-only (voir "packageManager" dans package.json) —
+# un lockfile npm/yarn/bun qui traîne fait déraper la détection du
+# gestionnaire de paquets par EAS Build (installe hors du workspace)
+package-lock.json
+yarn.lock
+bun.lockb
+
 # build outputs
 .next/
 out/
@@ -56,6 +63,10 @@ apps/mobile/android/
 apps/mobile/.kotlin/
 apps/mobile/expo-env.d.ts
 apps/mobile/.metro-health-check*
+
+# artefacts de build EAS local (scripts/beta-release.sh), jamais committés
+apps/mobile/*.apk
+apps/mobile/*.aab
 
 # typescript
 *.tsbuildinfo

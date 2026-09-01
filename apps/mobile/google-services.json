@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "653729837149",
+    "project_id": "compagnonmeca",
+    "storage_bucket": "compagnonmeca.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:653729837149:android:43fdfc7e4f0763d0259db4",
+        "android_client_info": {
+          "package_name": "com.compagnonmeca.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDyzRGcwRJ5MwSUjXV1orv9WWhswIKPwDs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

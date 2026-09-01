@@ -12,14 +12,15 @@
       "bundleIdentifier": "com.zackaliok.compagnonmeca"
     },
     "android": {
-      "package": "com.zackaliok.compagnonmeca",
+      "package": "com.compagnonmeca.mobile",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": ["android.permission.RECORD_AUDIO", "android.permission.RECORD_AUDIO"]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -42,6 +43,19 @@
           "photosPermission": "Autoriser compagnonMeca à accéder à vos photos pour illustrer vos véhicules et entretiens."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "edac6a0c-c189-45d6-97bd-adf6e6b07103"
+      }
+    },
+    "owner": "zackaliok",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/edac6a0c-c189-45d6-97bd-adf6e6b07103"
+    }
   }
 }
