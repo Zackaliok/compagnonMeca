@@ -24,18 +24,20 @@ firebase login
 
 ## Ce qui est déjà en place
 
-- [apps/mobile/app.json](../apps/mobile/app.json) — `android.package` = `com.zackaliok.compagnonmeca`, splash aux couleurs de la palette
-- [apps/mobile/eas.json](../apps/mobile/eas.json) — trois profils, tous en APK et en `distribution: internal`
+- [apps/mobile/app.json](../apps/mobile/app.json) — `android.package` = `com.compagnonmeca.mobile` (figé, voir [ADR 0015](adr/0015-livraison-continue-mobile.md)), splash aux couleurs de la palette, `runtimeVersion` en politique `fingerprint`
+- [apps/mobile/eas.json](../apps/mobile/eas.json) — trois profils qui héritent tous de `base` (version de Node épinglée)
 
-| Profil        | Sert à                                    | Particularité                    |
-| ------------- | ----------------------------------------- | -------------------------------- |
-| `development` | remplacer Expo Go sur le téléphone de dev | `developmentClient: true`        |
-| `preview`     | build de test jetable                     | —                                |
-| `production`  | ce qu'on distribue                        | `autoIncrement` du `versionCode` |
+| Profil        | Sert à                                                            | Particularité                                         |
+| ------------- | ----------------------------------------------------------------- | ----------------------------------------------------- |
+| `development` | remplacer Expo Go sur le téléphone de dev                         | `developmentClient: true`, APK                        |
+| `preview`     | l'APK de test installée sur les téléphones (script `beta`, la CI) | APK, canal `preview`, `autoIncrement` du `versionCode` |
+| `production`  | le Play Store, plus tard                                          | AAB, canal `production`, `autoIncrement`              |
 
-`distribution: "internal"` (et non `store`) et APK plutôt qu'AAB, parce que la distribution passe par Firebase et non par Google Play.
+`development` et `preview` sont en `distribution: "internal"` et en APK : ils s'installent directement, via Firebase ou GitHub Releases. `production` garde les valeurs par défaut d'EAS — AAB et `distribution: "store"` — parce qu'il n'a de sens que pour Google Play.
 
-Le `versionCode` est géré **côté serveur EAS** (`cli.appVersionSource: "remote"`) : il ne figure pas dans `app.json` et ne doit jamais être incrémenté à la main. Le `version` (`1.0.0`), lui, est le numéro lisible par l'utilisateur — c'est le seul à modifier avant une release qui le mérite.
+Le `versionCode` est géré **côté serveur EAS** (`cli.appVersionSource: "remote"`) : il ne figure pas dans `app.json` et ne doit jamais être incrémenté à la main. `preview` et `production` l'incrémentent à chaque build, sur le même compteur : chaque APK porte un numéro plus grand que la précédente, et c'est ce numéro que la mise à jour automatique compare. Le `version` (`1.0.0`), lui, est le numéro lisible par l'utilisateur — c'est le seul à modifier avant une release qui le mérite.
+
+Le `runtimeVersion` n'est plus dérivé de `version` mais d'une **empreinte du natif** (`policy: "fingerprint"`) : dépendances natives, partie native d'`app.json`, plugins. Une mise à jour OTA n'est livrée qu'aux binaires de même empreinte, donc jamais à une APK à qui il manquerait du code natif. Ajouter une lib native change l'empreinte et impose une nouvelle APK — c'est voulu.
 
 ## Phase 1 — Premier build, avant toute chose
 
@@ -50,7 +52,7 @@ eas init
 Écrit `extra.eas.projectId` et `owner` dans `app.json`. **À committer.**
 
 ```bash
-pnpm build:android
+pnpm build:android:preview
 ```
 
 À la fin, EAS affiche une URL de téléchargement de l'APK (aussi disponible sur expo.dev). Installer sur le téléphone et parcourir toute l'app : créer un véhicule, ajouter un entretien avec photo, ouvrir le calendrier, relever le compteur, tuer l'app et la rouvrir — les données doivent être là.
@@ -68,7 +70,7 @@ eas credentials
 ## Phase 2 — Firebase et Crashlytics
 
 1. [Console Firebase](https://console.firebase.google.com/) → nouveau projet `compagnon-meca`, **Google Analytics désactivé**.
-2. Ajouter une application **Android**, package `com.zackaliok.compagnonmeca` (exactement celui d'`app.json`).
+2. Ajouter une application **Android**, package `com.compagnonmeca.mobile` (exactement celui d'`app.json`).
 3. Télécharger `google-services.json` → `apps/mobile/google-services.json`, **et le committer**. Ce n'est pas un secret : il est verrouillé par le nom de package et l'empreinte de signature. Et un fichier ignoré par git serait absent de l'archive envoyée à EAS, donc le build échouerait.
 4. Installer :
    ```bash
@@ -89,7 +91,7 @@ Ensuite `pnpm dev:mobile` fonctionne comme avant — le serveur Metro se connect
 
 ### Vérifier que Crashlytics remonte bien
 
-Provoquer un crash volontaire **sur un build `production`**, pas sur le dev build : `expo-dev-client` affiche les erreurs dans son propre écran rouge et les empêche d'atteindre Crashlytics. Compter ~5 minutes avant que le crash apparaisse dans la console.
+Provoquer un crash volontaire **sur un build `preview`**, pas sur le dev build : `expo-dev-client` affiche les erreurs dans son propre écran rouge et les empêche d'atteindre Crashlytics. Compter ~5 minutes avant que le crash apparaisse dans la console.
 
 ## Phase 3 — Distribuer
 
@@ -100,31 +102,25 @@ Récupérer l'**App ID** (`1:…:android:…`) dans Paramètres du projet, ou di
 Puis, à chaque release :
 
 ```bash
-pnpm build:android
+pnpm --filter mobile beta "Ce qui change dans cette version"
 ```
 
-Récupérer l'URL de l'APK affichée en fin de build (ou `eas build:list --platform android --limit 1 --json --non-interactive`, champ `artifacts.applicationArchiveUrl`), télécharger le fichier, puis :
-
-```bash
-firebase appdistribution:distribute ./compagnon-meca.apk --app <APP_ID> --groups "testeurs" --release-notes "Ce qui change dans cette version"
-```
+Le script build l'APK `preview` en local et l'envoie au groupe de testeurs — usage, prérequis et pièges dans [mobile-beta-release.md](mobile-beta-release.md).
 
 Les testeurs reçoivent un e-mail, installent l'application _Firebase App Tester_, et y retrouvent chaque nouvelle version.
 
-> Cette séquence n'est volontairement pas encore scriptée : autant la faire à la main une ou deux fois pour voir ce qui se passe, avant de l'automatiser sur des hypothèses.
+> Cette procédure manuelle est appelée à être remplacée par la livraison continue décrite dans [ADR 0015](adr/0015-livraison-continue-mobile.md) — elle reste le plan B si la CI est indisponible.
 
 ## Checklist d'une release
 
 1. `pnpm check` passe
 2. Bump de `version` dans `app.json` si le changement le mérite (le `versionCode`, lui, s'incrémente seul)
-3. `pnpm build:android`
-4. Télécharger l'APK, `firebase appdistribution:distribute` avec des notes de version
-5. Vérifier que la nouvelle version **s'installe par-dessus l'ancienne** sans désinstallation — c'est la preuve que la signature n'a pas bougé
-6. Regarder Crashlytics les jours suivants
+3. `pnpm --filter mobile beta "notes de version"` (build de l'APK + envoi Firebase)
+4. Vérifier que la nouvelle version **s'installe par-dessus l'ancienne** sans désinstallation — c'est la preuve que la signature n'a pas bougé
+5. Regarder Crashlytics les jours suivants
 
 ## Ce qui n'est pas fait
 
 - **iOS** — demande un compte Apple Developer à 99 $/an, et App Distribution y impose d'enregistrer l'UDID de chaque appareil.
-- **Google Play** — quand l'app sera prête pour le grand public : compte développeur à 25 $, profil EAS en `buildType: "app-bundle"` et `distribution: "store"`, fiche store, politique de confidentialité (facile ici : aucune donnée ne quitte l'appareil), puis `eas submit`.
-- **Release automatisée en CI** — un workflow `workflow_dispatch` enchaînant build EAS et distribution, avec `EXPO_TOKEN` et un token Firebase en secrets GitHub. À faire une fois la procédure manuelle rodée.
-- **EAS Update** (correctifs JS sans repasser par un build) — pas configuré, et pas indispensable tant que le cercle de testeurs est petit.
+- **Google Play** — quand l'app sera prête pour le grand public : compte développeur à 25 $, fiche store, politique de confidentialité (facile ici : aucune donnée ne quitte l'appareil), puis `pnpm build:android` et `eas submit`. Le profil `production` est déjà en AAB / `distribution: "store"`.
+- **Livraison continue** — chaque merge sur `main` publie soit une mise à jour OTA (EAS Update), soit une nouvelle APK sur GitHub Releases, et l'app se met à jour au lancement. Décidé dans [ADR 0015](adr/0015-livraison-continue-mobile.md), en cours de mise en place : seule la configuration (empreinte, `versionCode` croissant, canaux) est faite.
