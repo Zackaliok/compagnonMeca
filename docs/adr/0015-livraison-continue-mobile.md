@@ -49,6 +49,6 @@ Entre-temps, la configuration avait dérivé de [0014](0014-distribution-mobile-
 
 - [x] Configuration : `fingerprint`, `autoIncrement` sur `preview`, canaux `preview` et `production`, Node épinglé, `RECORD_AUDIO` retiré
 - [ ] Secret `EXPO_TOKEN` (robot expo.dev) dans les secrets GitHub
-- [ ] CI de PR : `expo-doctor`, `expo export`, signalement des changements d'empreinte
+- [x] CI de PR : `expo-doctor`, `expo export`, signalement des changements d'empreinte (commentaire sur la PR)
 - [ ] Workflow de livraison sur `main` : nouvelle APK sur GitHub Releases si l'empreinte change, OTA sinon
 - [ ] Module de mise à jour dans l'app : OTA appliquée au lancement, proposition d'installer une APK plus récente, écran « Version »
