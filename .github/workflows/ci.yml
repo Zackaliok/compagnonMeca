@@ -10,13 +10,20 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Least privilege by default; the one job that comments on PRs asks for more.
+permissions:
+  contents: read
+
+env:
+  # Git hooks are a local-development aid; CI runs the same checks
+  # directly and shouldn't spend time installing them.
+  HUSKY: 0
+
 jobs:
   check:
+    name: Lint, typecheck and test
     runs-on: ubuntu-latest
-    env:
-      # Git hooks are a local-development aid; CI runs the same checks
-      # directly and shouldn't spend time installing them.
-      HUSKY: 0
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4
@@ -34,3 +41,120 @@ jobs:
 
       - name: Lint, typecheck and test
         run: pnpm exec turbo run lint typecheck test
+
+  mobile:
+    # What a typecheck can't see: dependency versions that drifted from the
+    # Expo SDK, and Metro failing to bundle the app (NativeWind, resolution in
+    # the monorepo). Both used to surface only at the end of a 15-minute build.
+    name: Mobile — Expo Doctor and Android bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Expo Doctor
+        working-directory: apps/mobile
+        run: npx --yes expo-doctor@latest
+
+      - name: Bundle the Android app
+        working-directory: apps/mobile
+        run: pnpm exec expo export --platform android --output-dir "$RUNNER_TEMP/expo-export"
+
+  fingerprint:
+    # Tells the reviewer, before merging, whether the PR can ship as an OTA
+    # update or needs a new APK (runtimeVersion policy "fingerprint", ADR 0015).
+    # Informational: it never fails the PR for changing native code.
+    name: Mobile — native fingerprint
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # The fingerprint reads package manifests and the Expo config, nothing
+      # that postinstall scripts build.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      # Same computation as the runtimeVersion baked into the APK.
+      - name: Fingerprint the pull request
+        working-directory: apps/mobile
+        run: pnpm exec expo-updates fingerprint:generate --platform android > "$RUNNER_TEMP/fingerprint-head.json"
+
+      # Measured in its own worktree with its own dependencies, so a dependency
+      # change shows up as a difference instead of being measured twice.
+      - name: Fingerprint the base branch
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA"
+          cd "$RUNNER_TEMP/base"
+          pnpm install --frozen-lockfile --ignore-scripts
+          cd apps/mobile
+          pnpm exec expo-updates fingerprint:generate --platform android > "$RUNNER_TEMP/fingerprint-base.json"
+
+      - name: Compare fingerprints
+        id: diff
+        run: |
+          node scripts/ci/mobile-fingerprint-diff.mjs \
+            "$RUNNER_TEMP/fingerprint-base.json" \
+            "$RUNNER_TEMP/fingerprint-head.json" \
+            "$RUNNER_TEMP/fingerprint-report.md"
+          cat "$RUNNER_TEMP/fingerprint-report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # One comment per PR, updated in place. It is only created when native
+      # code changes; once it exists, it keeps tracking the PR (so reverting
+      # the native change turns it back to green instead of leaving a stale
+      # warning). Skipped for forks, whose token can't write.
+      - name: Comment on the pull request
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v7
+        env:
+          REPORT_PATH: ${{ runner.temp }}/fingerprint-report.md
+          NATIVE_CHANGED: ${{ steps.diff.outputs.changed }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const marker = '<!-- mobile-fingerprint -->';
+            const body = fs.readFileSync(process.env.REPORT_PATH, 'utf8');
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const previous = comments.find(
+              (comment) => comment.user?.type === 'Bot' && comment.body?.includes(marker),
+            );
+
+            if (previous) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+            } else if (process.env.NATIVE_CHANGED === 'true') {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
