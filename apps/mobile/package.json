@@ -56,7 +56,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "beta": "scripts/beta-release.sh"
+    "beta": "scripts/beta-release.sh",
+    "build:android": "eas build --platform android --profile production",
+    "build:android:preview": "eas build --platform android --profile preview",
+    "build:android:dev": "eas build --platform android --profile development"
   },
   "private": true
 }

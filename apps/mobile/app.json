@@ -19,8 +19,7 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false,
-      "permissions": ["android.permission.RECORD_AUDIO", "android.permission.RECORD_AUDIO"]
+      "predictiveBackGestureEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -40,7 +39,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Autoriser compagnonMeca à accéder à vos photos pour illustrer vos véhicules et entretiens."
+          "photosPermission": "Autoriser compagnonMeca à accéder à vos photos pour illustrer vos véhicules et entretiens.",
+          "microphonePermission": false
         }
       ]
     ],
@@ -52,7 +52,7 @@
     },
     "owner": "zackaliok",
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "fingerprint"
     },
     "updates": {
       "url": "https://u.expo.dev/edac6a0c-c189-45d6-97bd-adf6e6b07103"

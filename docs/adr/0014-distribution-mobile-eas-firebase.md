@@ -2,7 +2,7 @@
 
 ## Statut
 
-Accepté
+Accepté, amendé par [0015](0015-livraison-continue-mobile.md) sur trois points : l'identifiant Android figé est désormais `com.compagnonmeca.mobile`, le profil `production` produit un AAB réservé au Play Store, et la distribution devient automatique. EAS Build, Firebase App Distribution, le `versionCode` côté serveur et Crashlytics restent tels que décrits ici.
 
 ## Contexte
 

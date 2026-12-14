@@ -13,5 +13,11 @@ own development build — at which point upgrading the SDK becomes our call, at
 the cost of reinstalling the dev client on every test device.
 
 Native configuration lives entirely in `app.json` — there is no `android/` or
-`ios/` directory, and there shouldn't be one. `android.package` is frozen; see
-`docs/adr/0014-distribution-mobile-eas-firebase.md`.
+`ios/` directory, and there shouldn't be one. `android.package`
+(`com.compagnonmeca.mobile`) is frozen; see
+`docs/adr/0015-livraison-continue-mobile.md`.
+
+`runtimeVersion` uses the `fingerprint` policy: adding or upgrading a native
+dependency, a config plugin or the native part of `app.json` changes the
+runtime, so the change ships as a new APK rather than an OTA update. That is
+intended — don't switch the policy back to work around it.

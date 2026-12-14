@@ -15,6 +15,6 @@ Décisions d'architecture prises sur ce projet, dans l'ordre chronologique. Form
 - [0011 — Fiche technique : le registre décide de ce qui est publiable](0011-fiche-technique-specs-constructeur.md)
 - [0012 — Informations avancées : listes fermées, champs plats, saisie facultative](0012-informations-avancees-optionnelles.md)
 - [0013 — Relever le compteur : une édition de la fiche, pas un historique de relevés](0013-releve-compteur-edition-de-la-fiche.md)
-- [0014 — Distribuer le mobile par EAS Build et Firebase App Distribution](0014-distribution-mobile-eas-firebase.md)
 - [0013 — Le contrôle technique est une entité à part, réservée aux voitures et aux motos](0013-controle-technique-entite-dediee.md)
-- [0013 — Relever le compteur : une édition de la fiche, pas un historique de relevés](0013-releve-compteur-edition-de-la-fiche.md)
+- [0014 — Distribuer le mobile par EAS Build et Firebase App Distribution](0014-distribution-mobile-eas-firebase.md) _(amendé par 0015)_
+- [0015 — Livraison continue du mobile : mises à jour OTA et APK sur GitHub Releases](0015-livraison-continue-mobile.md)
