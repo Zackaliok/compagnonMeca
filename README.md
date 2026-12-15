@@ -61,7 +61,7 @@ Un hook pre-commit (Husky + lint-staged) relance automatiquement ESLint/Prettier
 
 La CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) rejoue `pnpm check` sur chaque PR et sur `main`, et ajoute deux vérifications propres au mobile :
 
-- **Expo Doctor et bundle Android** (`expo export`) — attrapent une dépendance désalignée avec le SDK Expo ou un bundle Metro cassé, sans attendre la fin d'un build natif.
+- **Expo Doctor et bundle Android** (`expo export`) — attrapent une dépendance désalignée avec le SDK Expo ou un bundle Metro cassé, sans attendre la fin d'un build natif. L'alignement des versions est vérifié par rapport au paquet `expo` installé, donc au lockfile : un correctif publié par Expo ne fait jamais échouer la CI, il donne seulement un avertissement.
 - **Empreinte native**, sur les PR — compare l'empreinte du natif de la PR à celle de la branche de base. Si elle change, un commentaire prévient que la PR exigera une nouvelle APK au lieu d'une mise à jour OTA ([ADR 0015](docs/adr/0015-livraison-continue-mobile.md)).
 
 ## Release mobile

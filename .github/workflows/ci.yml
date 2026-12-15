@@ -63,11 +63,40 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Pinned: a new doctor release can add checks, which must not turn main
+      # red on its own. Its dependency check is skipped here and done below,
+      # where it can be made reproducible.
       - name: Expo Doctor
         working-directory: apps/mobile
-        run: npx --yes expo-doctor@latest
+        env:
+          EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK: 1
+        run: npx --yes expo-doctor@1.21.9
+
+      # Blocking, and reproducible: versions are checked against the map
+      # shipped inside the installed `expo` package — pinned by the lockfile —
+      # instead of Expo's servers, whose answer moves every time an SDK patch
+      # is published. Still catches a real drift (e.g. reanimated resolved
+      # past what SDK 54 supports, see docs/mobile-beta-release.md).
+      - name: Dependencies match the installed Expo SDK
+        if: ${{ !cancelled() }}
+        working-directory: apps/mobile
+        env:
+          EXPO_OFFLINE: 1
+        run: pnpm exec expo install --check
+
+      # Informational: newer SDK patches are worth taking, but deliberately —
+      # bumping expo or expo-updates changes the native fingerprint and means
+      # a new APK.
+      - name: Newer Expo SDK patches
+        if: ${{ !cancelled() }}
+        working-directory: apps/mobile
+        run: |
+          if ! pnpm exec expo install --check; then
+            echo "::warning title=Correctifs Expo disponibles::Des correctifs du SDK 54 sont sortis. Pour les prendre : npx expo install --fix depuis apps/mobile (change l'empreinte native, donc nouvelle APK)."
+          fi
 
       - name: Bundle the Android app
+        if: ${{ !cancelled() }}
         working-directory: apps/mobile
         run: pnpm exec expo export --platform android --output-dir "$RUNNER_TEMP/expo-export"
 
